@@ -1,11 +1,12 @@
+/* exported apiFetch */
 async function apiFetch(url, options = {}) {
   const headers = {
     'Content-Type': 'application/json',
     ...Auth.getAuthHeaders(),
-    ...options.headers
+    ...options.headers,
   };
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, {...options, headers});
 
   if (res.status === 401) {
     localStorage.removeItem(Auth.TOKEN_KEY);
@@ -17,7 +18,11 @@ async function apiFetch(url, options = {}) {
   const data = await res.json();
 
   if (!res.ok) {
-    throw { status: res.status, data };
+    // 呼叫端讀取 err.status 與 err.data（例如 err.data.message）
+    const err = new Error((data && data.message) || `HTTP ${res.status}`);
+    err.status = res.status;
+    err.data = data;
+    throw err;
   }
 
   return data;

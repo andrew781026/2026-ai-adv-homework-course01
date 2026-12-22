@@ -19,7 +19,11 @@ npm run test:e2e                           # Playwright E2E（本機，忽略視
 npx playwright test -g "<名稱>" --ignore-snapshots  # 單一 E2E 測試
 npm run test:e2e:report                    # 開啟 E2E 報告（錄影、截圖、diff）
 ```
-沒有 linter 或 formatter。
+```bash
+npm run lint                               # ESLint（Google JavaScript Style）
+npm run lint:fix                           # 自動修正排版
+```
+程式碼風格採 Google JavaScript Style（`eslint.config.js`）：單引號、分號、2 格縮排、`{a}` 大括號內不留空格、多行尾逗號、每行 80 字元（長字串、SQL template literal、註解不計）。改完程式先跑 `npm run lint`，CI 的 `lint` job 會檢查。
 
 ## 關鍵規則
 - 所有 API 回應都是 `{ data, error, message }`：成功時 `error: null`；失敗時 `data: null`、`error` 為大寫錯誤碼、`message` 為繁體中文。

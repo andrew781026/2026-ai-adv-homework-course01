@@ -1,4 +1,4 @@
-const { createApp, ref, onMounted } = Vue;
+const {createApp, ref, onMounted} = Vue;
 
 createApp({
   setup() {
@@ -14,7 +14,9 @@ createApp({
     }
 
     function increase() {
-      if (product.value && quantity.value < product.value.stock) quantity.value++;
+      if (product.value && quantity.value < product.value.stock) {
+        quantity.value++;
+      }
     }
 
     async function addToCart() {
@@ -23,12 +25,15 @@ createApp({
       try {
         await apiFetch('/api/cart', {
           method: 'POST',
-          body: JSON.stringify({ productId: product.value.id, quantity: quantity.value })
+          body: JSON.stringify({
+            productId: product.value.id,
+            quantity: quantity.value,
+          }),
         });
         Notification.show('已加入購物車', 'success');
-        var badge = document.getElementById('cart-badge');
+        const badge = document.getElementById('cart-badge');
         if (badge) {
-          var count = parseInt(badge.textContent || '0') + 1;
+          const count = parseInt(badge.textContent || '0') + 1;
           badge.textContent = count;
           badge.style.display = 'flex';
         }
@@ -39,7 +44,7 @@ createApp({
       }
     }
 
-    onMounted(async function () {
+    onMounted(async function() {
       try {
         const res = await apiFetch('/api/products/' + productId);
         product.value = res.data;
@@ -50,6 +55,9 @@ createApp({
       }
     });
 
-    return { product, loading, notFound, quantity, adding, decrease, increase, addToCart };
-  }
+    return {
+      product, loading, notFound, quantity, adding,
+      decrease, increase, addToCart,
+    };
+  },
 }).mount('#app');

@@ -1,3 +1,4 @@
+/* exported Auth */
 const Auth = {
   TOKEN_KEY: 'flower_token',
   USER_KEY: 'flower_user',
@@ -62,5 +63,5 @@ const Auth = {
       return false;
     }
     return true;
-  }
+  },
 };

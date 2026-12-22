@@ -108,11 +108,11 @@ router.get('/', (req, res) => {
         total,
         page,
         limit,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     },
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
@@ -190,11 +190,11 @@ router.get('/', (req, res) => {
  *         description: 訂單不存在
  */
 router.get('/:id', (req, res) => {
-  const { id } = req.params;
+  const {id} = req.params;
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
 
   if (!order) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '訂單不存在'});
   }
 
   const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(id);
@@ -204,10 +204,10 @@ router.get('/:id', (req, res) => {
     data: {
       ...order,
       items,
-      user: user || null
+      user: user || null,
     },
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 

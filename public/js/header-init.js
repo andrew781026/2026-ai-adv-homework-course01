@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function() {
   const authNav = document.getElementById('auth-nav');
   const cartBadge = document.getElementById('cart-badge');
   const ordersLink = document.getElementById('orders-link');
@@ -23,11 +23,11 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   if (cartBadge) {
-    apiFetch('/api/cart').then(function (res) {
+    apiFetch('/api/cart').then(function(res) {
       if (res && res.data && res.data.items && res.data.items.length > 0) {
         cartBadge.textContent = res.data.items.length;
         cartBadge.style.display = 'flex';
       }
-    }).catch(function () {});
+    }).catch(function() {});
   }
 });

@@ -1,4 +1,4 @@
-const { app, request, registerUser } = require('./setup');
+const {app, request} = require('./setup');
 
 describe('Auth API', () => {
   let registeredEmail;
@@ -7,8 +7,8 @@ describe('Auth API', () => {
   it('should register a new user successfully', async () => {
     registeredEmail = `auth-test-${Date.now()}@example.com`;
     const res = await request(app)
-      .post('/api/auth/register')
-      .send({ email: registeredEmail, password: 'password123', name: '測試用戶' });
+        .post('/api/auth/register')
+        .send({email: registeredEmail, password: 'password123', name: '測試用戶'});
 
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty('data');
@@ -24,8 +24,8 @@ describe('Auth API', () => {
 
   it('should fail to register with duplicate email', async () => {
     const res = await request(app)
-      .post('/api/auth/register')
-      .send({ email: registeredEmail, password: 'password123', name: '重複用戶' });
+        .post('/api/auth/register')
+        .send({email: registeredEmail, password: 'password123', name: '重複用戶'});
 
     expect(res.status).toBe(409);
     expect(res.body).toHaveProperty('data', null);
@@ -35,8 +35,8 @@ describe('Auth API', () => {
 
   it('should login successfully', async () => {
     const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@hexschool.com', password: '12345678' });
+        .post('/api/auth/login')
+        .send({email: 'admin@hexschool.com', password: '12345678'});
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -48,8 +48,8 @@ describe('Auth API', () => {
 
   it('should fail login with wrong password', async () => {
     const res = await request(app)
-      .post('/api/auth/login')
-      .send({ email: 'admin@hexschool.com', password: 'wrongpassword' });
+        .post('/api/auth/login')
+        .send({email: 'admin@hexschool.com', password: 'wrongpassword'});
 
     expect(res.status).toBe(401);
     expect(res.body).toHaveProperty('data', null);
@@ -59,8 +59,8 @@ describe('Auth API', () => {
 
   it('should get profile with valid token', async () => {
     const res = await request(app)
-      .get('/api/auth/profile')
-      .set('Authorization', `Bearer ${userToken}`);
+        .get('/api/auth/profile')
+        .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -74,7 +74,7 @@ describe('Auth API', () => {
 
   it('should fail to get profile without token', async () => {
     const res = await request(app)
-      .get('/api/auth/profile');
+        .get('/api/auth/profile');
 
     expect(res.status).toBe(401);
     expect(res.body).toHaveProperty('error');

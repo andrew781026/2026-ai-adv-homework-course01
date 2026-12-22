@@ -1,4 +1,4 @@
-const { app, request, getAdminToken, registerUser } = require('./setup');
+const {app, request, getAdminToken, registerUser} = require('./setup');
 
 describe('Admin Products API', () => {
   let adminToken;
@@ -10,8 +10,8 @@ describe('Admin Products API', () => {
 
   it('should get admin product list', async () => {
     const res = await request(app)
-      .get('/api/admin/products')
-      .set('Authorization', `Bearer ${adminToken}`);
+        .get('/api/admin/products')
+        .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -24,15 +24,15 @@ describe('Admin Products API', () => {
 
   it('should create a new product', async () => {
     const res = await request(app)
-      .post('/api/admin/products')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({
-        name: '測試花卉商品',
-        description: '這是一個測試商品',
-        price: 500,
-        stock: 100,
-        image_url: 'https://images.unsplash.com/photo-test',
-      });
+        .post('/api/admin/products')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          name: '測試花卉商品',
+          description: '這是一個測試商品',
+          price: 500,
+          stock: 100,
+          image_url: 'https://images.unsplash.com/photo-test',
+        });
 
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty('data');
@@ -47,9 +47,9 @@ describe('Admin Products API', () => {
 
   it('should update a product', async () => {
     const res = await request(app)
-      .put(`/api/admin/products/${createdProductId}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ name: '更新後的花卉商品', price: 600 });
+        .put(`/api/admin/products/${createdProductId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({name: '更新後的花卉商品', price: 600});
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -60,8 +60,8 @@ describe('Admin Products API', () => {
 
   it('should delete a product', async () => {
     const res = await request(app)
-      .delete(`/api/admin/products/${createdProductId}`)
-      .set('Authorization', `Bearer ${adminToken}`);
+        .delete(`/api/admin/products/${createdProductId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('error', null);
@@ -72,10 +72,10 @@ describe('Admin Products API', () => {
   });
 
   it('should deny access to regular user', async () => {
-    const { token } = await registerUser();
+    const {token} = await registerUser();
     const res = await request(app)
-      .get('/api/admin/products')
-      .set('Authorization', `Bearer ${token}`);
+        .get('/api/admin/products')
+        .set('Authorization', `Bearer ${token}`);
 
     expect(res.status).toBe(403);
     expect(res.body).toHaveProperty('error');

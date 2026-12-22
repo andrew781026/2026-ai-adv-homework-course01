@@ -1,5 +1,5 @@
 const express = require('express');
-const { v4: uuidv4 } = require('uuid');
+const {v4: uuidv4} = require('uuid');
 const db = require('../database');
 const authMiddleware = require('../middleware/authMiddleware');
 const adminMiddleware = require('../middleware/adminMiddleware');
@@ -96,11 +96,11 @@ router.get('/', (req, res) => {
         total,
         page,
         limit,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     },
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
@@ -168,29 +168,29 @@ router.get('/', (req, res) => {
  *         description: 參數錯誤
  */
 router.post('/', (req, res) => {
-  const { name, description, price, stock, image_url } = req.body;
+  const {name, description, price, stock, image_url: imageUrl} = req.body;
 
   if (!name) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'name 為必填欄位' });
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: 'name 為必填欄位'});
   }
-  if (price === undefined || price === null || !Number.isInteger(price) || price <= 0) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數' });
+  if (!Number.isInteger(price) || price <= 0) {
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數'});
   }
-  if (stock === undefined || stock === null || !Number.isInteger(stock) || stock < 0) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'stock 必須為非負整數' });
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: 'stock 必須為非負整數'});
   }
 
   const id = uuidv4();
   db.prepare(
-    'INSERT INTO products (id, name, description, price, stock, image_url) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(id, name, description || null, price, stock, image_url || null);
+      'INSERT INTO products (id, name, description, price, stock, image_url) VALUES (?, ?, ?, ?, ?, ?)',
+  ).run(id, name, description || null, price, stock, imageUrl || null);
 
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
 
   res.status(201).json({
     data: product,
     error: null,
-    message: '商品新增成功'
+    message: '商品新增成功',
   });
 });
 
@@ -263,23 +263,23 @@ router.post('/', (req, res) => {
  *         description: 商品不存在
  */
 router.put('/:id', (req, res) => {
-  const { id } = req.params;
+  const {id} = req.params;
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
 
   if (!existing) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '商品不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '商品不存在'});
   }
 
-  const { name, description, price, stock, image_url } = req.body;
+  const {name, description, price, stock, image_url: imageUrl} = req.body;
 
   if (name !== undefined && name.trim() === '') {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: '商品名稱不能為空' });
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: '商品名稱不能為空'});
   }
   if (price !== undefined && (!Number.isInteger(price) || price <= 0)) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數' });
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數'});
   }
   if (stock !== undefined && (!Number.isInteger(stock) || stock < 0)) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'stock 必須為非負整數' });
+    return res.status(400).json({data: null, error: 'VALIDATION_ERROR', message: 'stock 必須為非負整數'});
   }
 
   const updated = {
@@ -287,19 +287,22 @@ router.put('/:id', (req, res) => {
     description: description !== undefined ? description : existing.description,
     price: price !== undefined ? price : existing.price,
     stock: stock !== undefined ? stock : existing.stock,
-    image_url: image_url !== undefined ? image_url : existing.image_url
+    image_url: imageUrl !== undefined ? imageUrl : existing.image_url,
   };
 
   db.prepare(
-    `UPDATE products SET name = ?, description = ?, price = ?, stock = ?, image_url = ?, updated_at = datetime('now') WHERE id = ?`
-  ).run(updated.name, updated.description, updated.price, updated.stock, updated.image_url, id);
+      `UPDATE products SET name = ?, description = ?, price = ?, stock = ?, image_url = ?, updated_at = datetime('now') WHERE id = ?`,
+  ).run(
+      updated.name, updated.description, updated.price, updated.stock,
+      updated.image_url, id,
+  );
 
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
 
   res.json({
     data: product,
     error: null,
-    message: '商品更新成功'
+    message: '商品更新成功',
   });
 });
 
@@ -338,25 +341,25 @@ router.put('/:id', (req, res) => {
  *         description: 商品存在未完成訂單，無法刪除
  */
 router.delete('/:id', (req, res) => {
-  const { id } = req.params;
+  const {id} = req.params;
   const existing = db.prepare('SELECT id FROM products WHERE id = ?').get(id);
 
   if (!existing) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '商品不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '商品不存在'});
   }
 
   // Check if product is in any pending orders
   const pendingOrderCount = db.prepare(
-    `SELECT COUNT(*) as count FROM order_items oi
+      `SELECT COUNT(*) as count FROM order_items oi
      JOIN orders o ON oi.order_id = o.id
-     WHERE oi.product_id = ? AND o.status = 'pending'`
+     WHERE oi.product_id = ? AND o.status = 'pending'`,
   ).get(id).count;
 
   if (pendingOrderCount > 0) {
     return res.status(409).json({
       data: null,
       error: 'CONFLICT',
-      message: '此商品存在未完成的訂單，無法刪除'
+      message: '此商品存在未完成的訂單，無法刪除',
     });
   }
 
@@ -365,7 +368,7 @@ router.delete('/:id', (req, res) => {
   res.json({
     data: null,
     error: null,
-    message: '商品刪除成功'
+    message: '商品刪除成功',
   });
 });
 

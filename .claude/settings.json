@@ -26,7 +26,8 @@
         "*.github.com",
         "github.com",
         "*.githubusercontent.com",
-        "localhost:*"
+        "localhost:*",
+        "payment-stage.ecpay.com.tw"
       ]
     }
   },

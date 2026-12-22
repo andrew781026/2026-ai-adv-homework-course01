@@ -6,6 +6,27 @@
 - 前端 JS 不經過打包，以 `<script>` 依序載入，靠全域變數溝通：`Vue` → `Auth` → `apiFetch` → `Notification` →（前台才有）`header-init.js` → `pages/<pageScript>.js`。不要在前端使用 `import` / `require`。
 - 資料庫用 better-sqlite3 的**同步** API，路由 handler 不需要 `async`。
 
+## 程式碼風格（ESLint）
+
+採用 [Google JavaScript Style Guide](https://google.github.io/styleguide/jsguide.html)，設定在 `eslint.config.js`（ESLint 10 flat config）：
+
+- `@eslint/js` 的 recommended 規則 + `eslint-config-google` 0.14.0。
+- `eslint-config-google` 是為舊版 ESLint 寫的，設定檔會在載入時轉換：排版規則改用 `@stylistic/*`；`func-call-spacing`、`no-new-object`、`no-new-symbol` 對應到新名稱；`require-jsdoc`、`valid-jsdoc` 已從 ESLint 移除，不檢查 JSDoc。
+- 專案調整：
+  - `max-len` 維持 80，但不計長字串、template literal（SQL）、正規表達式與註解（含 `@openapi` YAML）。
+  - `no-unused-vars` 忽略 `_` 開頭的參數（例如 `errorHandler` 的 `_next`）。
+  - `new-cap` 允許 `express.Router()`。
+- 依檔案設定環境：後端 / 測試 / e2e 為 Node + CommonJS；`tests/` 加 Vitest globals；`public/js/` 為瀏覽器 script，宣告 `Vue`、`Auth`、`apiFetch`、`Notification` 全域變數，並禁止 `import` / `require`。
+- 定義全域變數給其他 script 用的檔案（`auth.js`、`api.js`、`notification.js`）開頭有 `/* exported ... */` 標註。
+- API 欄位維持 snake_case（如 `image_url`）；`camelcase` 規則只檢查變數名稱，解構時請改名（`const {image_url: imageUrl} = req.body`）。
+
+```bash
+npm run lint        # 檢查
+npm run lint:fix    # 自動修正排版
+```
+
+執行時會看到 `@stylistic` 對 `array-bracket-spacing`、`object-curly-spacing` 的棄用提示，那是 Google 設定沿用的舊規則名稱，不影響結果。
+
 ## 命名規則
 
 | 對象 | 規則 | 範例 |
@@ -146,6 +167,7 @@ router.patch('/:itemId', dualAuth, (req, res) => { ... });
 
 | Job | 內容 |
 |---|---|
+| `lint` | Node 24，`npm ci` → `npm run lint` |
 | `unit` | Node 24，`npm ci` → `npm test`（Vitest） |
 | `e2e` | 在 `mcr.microsoft.com/playwright:v1.66.1-noble` 容器中跑 Playwright；上傳報告、錄影、截圖、diff、trace（artifact 保留 14 天）；在 PR 留一則會自動更新的結果留言，並寫入 job summary |
 
@@ -156,7 +178,7 @@ router.patch('/:itemId', dualAuth, (req, res) => { ... });
 3. 畫面改動是預期中的：在 PR 加上 `update-snapshots` 標籤，`update-snapshots.yml` 會在同一個 Linux 映像重新產生基準圖並 commit 回分支，完成後自動移除標籤並留言。GITHUB_TOKEN 推送的 commit 不會觸發 CI，要到 CI 執行頁按 **Re-run all jobs**。
 4. 合併後，也可以從 Actions → **Update Playwright snapshots** 手動對任一分支執行（不可對 main）。
 
-要讓 E2E 真正擋住合併：GitHub → Settings → Branches → main 的 branch protection rule，勾選 **Require status checks to pass before merging**，加入 `unit` 和 `e2e`。
+要讓 E2E 真正擋住合併：GitHub → Settings → Branches → main 的 branch protection rule，勾選 **Require status checks to pass before merging**，加入 `lint`、`unit` 和 `e2e`。
 
 第一次建立這套流程時還沒有基準圖，`e2e` 會失敗並在 artifact 附上 actual 圖；在 PR 加上 `update-snapshots` 標籤建立基準圖後重跑即可。
 

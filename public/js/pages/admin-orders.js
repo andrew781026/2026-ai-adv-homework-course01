@@ -1,9 +1,9 @@
-const { createApp, ref, watch, onMounted } = Vue;
+const {createApp, ref, watch, onMounted} = Vue;
 
 createApp({
   setup() {
     const orders = ref([]);
-    const pagination = ref({ total: 0, page: 1, limit: 10, totalPages: 0 });
+    const pagination = ref({total: 0, page: 1, limit: 10, totalPages: 0});
     const loading = ref(true);
     const statusFilter = ref('');
 
@@ -12,16 +12,16 @@ createApp({
     const detailLoading = ref(false);
 
     const statusMap = {
-      pending: { label: '待付款', cls: 'bg-yellow-100 text-yellow-800' },
-      paid: { label: '已付款', cls: 'bg-green-100 text-green-800' },
-      failed: { label: '付款失敗', cls: 'bg-red-100 text-red-800' },
+      pending: {label: '待付款', cls: 'bg-yellow-100 text-yellow-800'},
+      paid: {label: '已付款', cls: 'bg-green-100 text-green-800'},
+      failed: {label: '付款失敗', cls: 'bg-red-100 text-red-800'},
     };
 
     async function loadOrders(page) {
       page = page || 1;
       loading.value = true;
       try {
-        var url = '/api/admin/orders?page=' + page + '&limit=10';
+        let url = '/api/admin/orders?page=' + page + '&limit=10';
         if (statusFilter.value) url += '&status=' + statusFilter.value;
         const res = await apiFetch(url);
         orders.value = res.data.orders;
@@ -47,18 +47,18 @@ createApp({
       }
     }
 
-    watch(statusFilter, function () {
+    watch(statusFilter, function() {
       loadOrders(1);
     });
 
-    onMounted(function () {
+    onMounted(function() {
       loadOrders();
     });
 
     return {
       orders, pagination, loading, statusFilter,
       detailVisible, detailOrder, detailLoading,
-      statusMap, loadOrders, viewDetail
+      statusMap, loadOrders, viewDetail,
     };
-  }
+  },
 }).mount('#app');

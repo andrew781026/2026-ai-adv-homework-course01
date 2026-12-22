@@ -20,10 +20,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Global middleware
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3001'
+  origin: process.env.FRONTEND_URL || 'http://localhost:3001',
 }));
 app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.urlencoded({extended: false}));
 app.use(sessionMiddleware);
 
 // API Routes
@@ -41,17 +41,17 @@ app.use('/ecpay', require('./src/routes/ecpayRoutes'));
 app.use('/', require('./src/routes/pageRoutes'));
 
 // 404 handler
-app.use(function (req, res) {
+app.use(function(req, res) {
   if (req.path.startsWith('/api')) {
     return res.status(404).json({
       data: null,
       error: 'NOT_FOUND',
-      message: '找不到該路徑'
+      message: '找不到該路徑',
     });
   }
-  res.status(404).render('pages/404', {}, function (err, body) {
+  res.status(404).render('pages/404', {}, function(err, body) {
     if (err) return res.status(500).send(err.message);
-    res.render('layouts/front', { body, title: '找不到頁面', pageScript: '' });
+    res.render('layouts/front', {body, title: '找不到頁面', pageScript: ''});
   });
 });
 

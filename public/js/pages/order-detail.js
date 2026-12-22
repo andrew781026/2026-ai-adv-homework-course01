@@ -1,4 +1,4 @@
-const { createApp, ref, onMounted } = Vue;
+const {createApp, ref, onMounted} = Vue;
 
 createApp({
   setup() {
@@ -13,18 +13,18 @@ createApp({
     const paying = ref(false);
 
     const statusMap = {
-      pending: { label: '待付款', cls: 'bg-apricot/20 text-apricot' },
-      paid: { label: '已付款', cls: 'bg-sage/20 text-sage' },
-      failed: { label: '付款失敗', cls: 'bg-red-100 text-red-600' },
+      pending: {label: '待付款', cls: 'bg-apricot/20 text-apricot'},
+      paid: {label: '已付款', cls: 'bg-sage/20 text-sage'},
+      failed: {label: '付款失敗', cls: 'bg-red-100 text-red-600'},
     };
 
     const paymentMessages = {
-      success: { text: '付款成功！感謝您的購買。', cls: 'bg-sage/10 text-sage border border-sage/20' },
-      failed: { text: '付款失敗，請重試。', cls: 'bg-red-50 text-red-600 border border-red-100' },
-      cancel: { text: '付款已取消。', cls: 'bg-apricot/10 text-apricot border border-apricot/20' },
+      success: {text: '付款成功！感謝您的購買。', cls: 'bg-sage/10 text-sage border border-sage/20'},
+      failed: {text: '付款失敗，請重試。', cls: 'bg-red-50 text-red-600 border border-red-100'},
+      cancel: {text: '付款已取消。', cls: 'bg-apricot/10 text-apricot border border-apricot/20'},
       pending: {
         text: '尚未收到付款結果。若已完成付款，請稍後按「重新查詢付款狀態」（信用卡可能需要數分鐘；ATM / 超商代碼需完成繳費後才會更新）。',
-        cls: 'bg-apricot/10 text-apricot border border-apricot/20'
+        cls: 'bg-apricot/10 text-apricot border border-apricot/20',
       },
     };
 
@@ -35,12 +35,12 @@ createApp({
       if (!order.value || redirecting.value) return;
       redirecting.value = true;
       try {
-        const res = await apiFetch('/api/orders/' + order.value.id + '/ecpay/checkout', { method: 'POST' });
+        const res = await apiFetch('/api/orders/' + order.value.id + '/ecpay/checkout', {method: 'POST'});
         // 綠界規定須由前端 form POST 導轉至付款頁
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = res.data.action;
-        Object.keys(res.data.fields).forEach(function (key) {
+        Object.keys(res.data.fields).forEach(function(key) {
           const input = document.createElement('input');
           input.type = 'hidden';
           input.name = key;
@@ -59,7 +59,7 @@ createApp({
       if (!order.value || querying.value) return;
       querying.value = true;
       try {
-        const res = await apiFetch('/api/orders/' + order.value.id + '/ecpay/query', { method: 'POST' });
+        const res = await apiFetch('/api/orders/' + order.value.id + '/ecpay/query', {method: 'POST'});
         order.value = res.data;
         paymentResult.value = res.data.payment_result;
       } catch (e) {
@@ -75,7 +75,7 @@ createApp({
       try {
         const res = await apiFetch('/api/orders/' + order.value.id + '/pay', {
           method: 'PATCH',
-          body: JSON.stringify({ action })
+          body: JSON.stringify({action}),
         });
         order.value = res.data;
         paymentResult.value = action === 'success' ? 'success' : 'failed';
@@ -86,10 +86,14 @@ createApp({
       }
     }
 
-    function handlePaySuccess() { simulatePay('success'); }
-    function handlePayFail() { simulatePay('fail'); }
+    function handlePaySuccess() {
+      simulatePay('success');
+    }
+    function handlePayFail() {
+      simulatePay('fail');
+    }
 
-    onMounted(async function () {
+    onMounted(async function() {
       try {
         const res = await apiFetch('/api/orders/' + orderId);
         order.value = res.data;
@@ -102,7 +106,8 @@ createApp({
 
     return {
       order, loading, paying, paymentResult, statusMap, paymentMessages,
-      handlePaySuccess, handlePayFail, redirecting, querying, goToEcpay, queryPayment
+      handlePaySuccess, handlePayFail, redirecting, querying,
+      goToEcpay, queryPayment,
     };
-  }
+  },
 }).mount('#app');

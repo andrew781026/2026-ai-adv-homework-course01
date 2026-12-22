@@ -1,15 +1,15 @@
-const { createApp, ref, onMounted } = Vue;
+const {createApp, ref, onMounted} = Vue;
 
 createApp({
   setup() {
     const products = ref([]);
-    const pagination = ref({ total: 0, page: 1, limit: 10, totalPages: 0 });
+    const pagination = ref({total: 0, page: 1, limit: 10, totalPages: 0});
     const loading = ref(true);
 
     const modalVisible = ref(false);
     const editingProduct = ref(null);
     const saving = ref(false);
-    const form = ref({ name: '', description: '', price: 0, stock: 0, image_url: '' });
+    const form = ref({name: '', description: '', price: 0, stock: 0, image_url: ''});
 
     const confirmVisible = ref(false);
     const deleteId = ref('');
@@ -30,7 +30,7 @@ createApp({
 
     function openCreate() {
       editingProduct.value = null;
-      form.value = { name: '', description: '', price: 0, stock: 0, image_url: '' };
+      form.value = {name: '', description: '', price: 0, stock: 0, image_url: ''};
       modalVisible.value = true;
     }
 
@@ -56,13 +56,13 @@ createApp({
         if (editingProduct.value) {
           await apiFetch('/api/admin/products/' + editingProduct.value.id, {
             method: 'PUT',
-            body: JSON.stringify(form.value)
+            body: JSON.stringify(form.value),
           });
           Notification.show('商品已更新', 'success');
         } else {
           await apiFetch('/api/admin/products', {
             method: 'POST',
-            body: JSON.stringify(form.value)
+            body: JSON.stringify(form.value),
           });
           Notification.show('商品已新增', 'success');
         }
@@ -83,7 +83,7 @@ createApp({
     async function handleDelete() {
       confirmVisible.value = false;
       try {
-        await apiFetch('/api/admin/products/' + deleteId.value, { method: 'DELETE' });
+        await apiFetch('/api/admin/products/' + deleteId.value, {method: 'DELETE'});
         Notification.show('商品已刪除', 'success');
         await loadProducts(pagination.value.page);
       } catch (e) {
@@ -91,7 +91,7 @@ createApp({
       }
     }
 
-    onMounted(function () {
+    onMounted(function() {
       loadProducts();
     });
 
@@ -100,7 +100,7 @@ createApp({
       modalVisible, editingProduct, saving, form,
       confirmVisible,
       loadProducts, openCreate, openEdit, handleSave,
-      confirmDeleteFn, handleDelete
+      confirmDeleteFn, handleDelete,
     };
-  }
+  },
 }).mount('#app');

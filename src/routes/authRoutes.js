@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const { v4: uuidv4 } = require('uuid');
+const {v4: uuidv4} = require('uuid');
 const db = require('../database');
 const authMiddleware = require('../middleware/authMiddleware');
 
@@ -64,13 +64,13 @@ const router = express.Router();
  *         description: Email 已被註冊
  */
 router.post('/register', (req, res) => {
-  const { email, password, name } = req.body;
+  const {email, password, name} = req.body;
 
   if (!email || !password || !name) {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: 'email、password、name 為必填欄位'
+      message: 'email、password、name 為必填欄位',
     });
   }
 
@@ -79,7 +79,7 @@ router.post('/register', (req, res) => {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: 'Email 格式不正確'
+      message: 'Email 格式不正確',
     });
   }
 
@@ -87,7 +87,7 @@ router.post('/register', (req, res) => {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: '密碼至少需要 6 個字元'
+      message: '密碼至少需要 6 個字元',
     });
   }
 
@@ -96,7 +96,7 @@ router.post('/register', (req, res) => {
     return res.status(409).json({
       data: null,
       error: 'CONFLICT',
-      message: 'Email 已被註冊'
+      message: 'Email 已被註冊',
     });
   }
 
@@ -104,24 +104,24 @@ router.post('/register', (req, res) => {
   const passwordHash = bcrypt.hashSync(password, 10);
 
   db.prepare(
-    'INSERT INTO users (id, email, password_hash, name, role) VALUES (?, ?, ?, ?, ?)'
+      'INSERT INTO users (id, email, password_hash, name, role) VALUES (?, ?, ?, ?, ?)',
   ).run(id, email, passwordHash, name, 'user');
 
   const user = db.prepare('SELECT id, email, name, role, created_at FROM users WHERE id = ?').get(id);
 
   const token = jwt.sign(
-    { userId: user.id, email: user.email, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: '7d' }
+      {userId: user.id, email: user.email, role: user.role},
+      process.env.JWT_SECRET,
+      {expiresIn: '7d'},
   );
 
   res.status(201).json({
     data: {
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
-      token
+      user: {id: user.id, email: user.email, name: user.name, role: user.role},
+      token,
     },
     error: null,
-    message: '註冊成功'
+    message: '註冊成功',
   });
 });
 
@@ -179,13 +179,13 @@ router.post('/register', (req, res) => {
  *         description: Email 或密碼錯誤
  */
 router.post('/login', (req, res) => {
-  const { email, password } = req.body;
+  const {email, password} = req.body;
 
   if (!email || !password) {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: 'email 和 password 為必填欄位'
+      message: 'email 和 password 為必填欄位',
     });
   }
 
@@ -194,7 +194,7 @@ router.post('/login', (req, res) => {
     return res.status(401).json({
       data: null,
       error: 'UNAUTHORIZED',
-      message: 'Email 或密碼錯誤'
+      message: 'Email 或密碼錯誤',
     });
   }
 
@@ -203,23 +203,23 @@ router.post('/login', (req, res) => {
     return res.status(401).json({
       data: null,
       error: 'UNAUTHORIZED',
-      message: 'Email 或密碼錯誤'
+      message: 'Email 或密碼錯誤',
     });
   }
 
   const token = jwt.sign(
-    { userId: user.id, email: user.email, role: user.role },
-    process.env.JWT_SECRET,
-    { expiresIn: '7d' }
+      {userId: user.id, email: user.email, role: user.role},
+      process.env.JWT_SECRET,
+      {expiresIn: '7d'},
   );
 
   res.json({
     data: {
-      user: { id: user.id, email: user.email, name: user.name, role: user.role },
-      token
+      user: {id: user.id, email: user.email, name: user.name, role: user.role},
+      token,
     },
     error: null,
-    message: '登入成功'
+    message: '登入成功',
   });
 });
 
@@ -267,14 +267,14 @@ router.get('/profile', authMiddleware, (req, res) => {
     return res.status(404).json({
       data: null,
       error: 'NOT_FOUND',
-      message: '使用者不存在'
+      message: '使用者不存在',
     });
   }
 
   res.json({
     data: user,
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 

@@ -1,4 +1,4 @@
-const { createApp, ref, computed, onMounted } = Vue;
+const {createApp, ref, computed, onMounted} = Vue;
 
 createApp({
   setup() {
@@ -7,11 +7,11 @@ createApp({
     const loading = ref(true);
     const submitting = ref(false);
     const cartItems = ref([]);
-    const form = ref({ recipientName: '', recipientEmail: '', recipientAddress: '' });
+    const form = ref({recipientName: '', recipientEmail: '', recipientAddress: ''});
     const errors = ref({});
 
-    const cartTotal = computed(function () {
-      return cartItems.value.reduce(function (sum, item) {
+    const cartTotal = computed(function() {
+      return cartItems.value.reduce(function(sum, item) {
         return sum + item.product.price * item.quantity;
       }, 0);
     });
@@ -34,7 +34,7 @@ createApp({
       try {
         const res = await apiFetch('/api/orders', {
           method: 'POST',
-          body: JSON.stringify(form.value)
+          body: JSON.stringify(form.value),
         });
         Notification.show('訂單已建立', 'success');
         window.location.href = '/orders/' + res.data.id;
@@ -45,7 +45,7 @@ createApp({
       }
     }
 
-    onMounted(async function () {
+    onMounted(async function() {
       try {
         const res = await apiFetch('/api/cart');
         cartItems.value = res.data.items;
@@ -60,6 +60,8 @@ createApp({
       loading.value = false;
     });
 
-    return { loading, submitting, cartItems, form, errors, cartTotal, submitOrder };
-  }
+    return {
+      loading, submitting, cartItems, form, errors, cartTotal, submitOrder,
+    };
+  },
 }).mount('#app');

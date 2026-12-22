@@ -39,7 +39,9 @@ router.post('/result', async (req, res) => {
   let paymentResult = 'pending';
   try {
     const result = await ecpayPayment.syncOrder(transaction.order_id);
-    paymentResult = ecpayPayment.paymentResultKey(result.transaction, result.order);
+    paymentResult = ecpayPayment.paymentResultKey(
+        result.transaction, result.order,
+    );
   } catch (err) {
     console.error('ECPay OrderResultURL 查詢失敗:', err.message);
   }
@@ -70,7 +72,7 @@ router.post('/result', async (req, res) => {
 router.post('/notify', async (req, res) => {
   try {
     const body = req.body || {};
-    const { hashKey, hashIv } = ecpay.getConfig();
+    const {hashKey, hashIv} = ecpay.getConfig();
     if (!ecpay.verifyCheckMacValue(body, hashKey, hashIv)) {
       console.error('ECPay ReturnURL CheckMacValue 驗證失敗');
     } else {
