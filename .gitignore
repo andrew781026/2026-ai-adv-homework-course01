@@ -38,3 +38,10 @@ coverage/
 
 .claude/*.local.json
 public/css/output.css
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright-results.json
+e2e/.tmp/

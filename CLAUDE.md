@@ -15,6 +15,9 @@ npm test                                   # 全部測試
 npx vitest run tests/cart.test.js          # 單一測試檔
 npx vitest run -t "guest mode"             # 依名稱執行
 npm run openapi                            # 從 @openapi 註解產生 openapi.json
+npm run test:e2e                           # Playwright E2E（本機，忽略視覺比對；自動啟動 port 3100 與獨立資料庫）
+npx playwright test -g "<名稱>" --ignore-snapshots  # 單一 E2E 測試
+npm run test:e2e:report                    # 開啟 E2E 報告（錄影、截圖、diff）
 ```
 沒有 linter 或 formatter。
 
@@ -24,6 +27,7 @@ npm run openapi                            # 從 @openapi 註解產生 openapi.j
 - 購物車是雙模式認證：有 Bearer token 就用 `user_id`（token 無效直接 401），否則用 `X-Session-Id` 的 `session_id`。建立訂單只讀會員購物車。
 - 沒有 migration：schema 寫在 `src/database.js` 的 `CREATE TABLE IF NOT EXISTS`，改既有表後要刪除 `database.sqlite*`。測試和開發共用這個資料庫。
 - 綠界付款結果只信任伺服器主動呼叫 `QueryTradeInfo/V5` 的回應（驗證 CheckMacValue + 金額相符），不信任瀏覽器或通知 POST 的內容；本機收不到 ReturnURL。實作在 `src/services/ecpay.js`、`ecpayPayment.js`。
+- E2E 在 `e2e/`，用 `e2e/fixtures.js` 的 `test`；視覺基準圖（`e2e/__screenshots__/`）只由 CI 的 Linux 映像產生，PR 加 `update-snapshots` 標籤即可更新，不要 commit macOS 產生的圖。CI 設定在 `.github/workflows/`。
 - 功能開發使用 docs/plans/ 記錄計畫；完成後移至 docs/plans/archive/
 
 ## 詳細文件

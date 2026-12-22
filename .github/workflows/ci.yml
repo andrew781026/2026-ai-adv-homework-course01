@@ -1,0 +1,199 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Vitest（API / 單元測試）
+        run: npm test
+        env:
+          JWT_SECRET: ci-test-secret
+          NODE_ENV: test
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 與 package.json 的 @playwright/test 版本一致；視覺基準圖只在這個映像產生
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Playwright E2E（錄影、截圖、視覺比對）
+        id: e2e
+        continue-on-error: true
+        run: npx playwright test
+        env:
+          CI: 'true'
+          HOME: /root
+
+      - name: 上傳報告、錄影與截圖
+        id: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+            playwright-results.json
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: 產生結果摘要與 PR 留言
+        if: always()
+        uses: actions/github-script@v7
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+          E2E_OUTCOME: ${{ steps.e2e.outcome }}
+        with:
+          script: |
+            const fs = require('fs');
+            const marker = '<!-- playwright-e2e-report -->';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const artifactUrl = process.env.ARTIFACT_URL || runUrl;
+
+            let report = null;
+            try {
+              report = JSON.parse(fs.readFileSync('playwright-results.json', 'utf8'));
+            } catch (e) {
+              core.warning(`讀不到 playwright-results.json：${e.message}`);
+            }
+
+            const failed = [];
+            const visual = [];
+            const walk = (suite, parents) => {
+              const path = suite.title ? [...parents, suite.title] : parents;
+              for (const spec of suite.specs || []) {
+                for (const t of spec.tests || []) {
+                  if (t.status !== 'unexpected') continue;
+                  const title = [...path, spec.title].filter(Boolean).join(' › ');
+                  const last = t.results[t.results.length - 1] || {};
+                  const message = (last.error && last.error.message) || '';
+                  const firstLine = message.replace(/\u001b\[[0-9;]*m/g, '').split('\n').find((l) => l.trim()) || '';
+                  failed.push({ title, firstLine });
+                  const isVisual = /toHaveScreenshot|Screenshot comparison failed|snapshot doesn't exist|pixels .* different/i.test(message)
+                    || (last.attachments || []).some((a) => /-(diff|actual)\.png$/.test(a.name || ''));
+                  if (isVisual) visual.push(title);
+                }
+              }
+              for (const child of suite.suites || []) walk(child, path);
+            };
+            if (report) for (const s of report.suites || []) walk(s, []);
+
+            const stats = (report && report.stats) || {};
+            const passed = stats.expected || 0;
+            const failedCount = stats.unexpected || 0;
+            const flaky = stats.flaky || 0;
+            const skipped = stats.skipped || 0;
+            const ok = process.env.E2E_OUTCOME === 'success';
+            const icon = ok ? '✅' : '❌';
+
+            const lines = [
+              marker,
+              `## ${icon} Playwright E2E ${ok ? '通過' : '未通過'}`,
+              '',
+              '| 通過 | 失敗 | 不穩定（重試後通過） | 略過 |',
+              '|---:|---:|---:|---:|',
+              `| ${passed} | ${failedCount} | ${flaky} | ${skipped} |`,
+              ''
+            ];
+            if (failed.length) {
+              lines.push('### 失敗的測試', '');
+              for (const f of failed.slice(0, 20)) lines.push(`- **${f.title}**${f.firstLine ? `：\`${f.firstLine.slice(0, 200).replace(/`/g, "'")}\`` : ''}`);
+              lines.push('');
+            }
+            if (visual.length) {
+              lines.push('### 視覺差異', '');
+              for (const v of visual) lines.push(`- ${v}`);
+              lines.push(
+                '',
+                '下載報告後開啟 `playwright-report/index.html`，在失敗的測試中可比對 Expected / Actual / Diff。',
+                '若差異是預期中的畫面改動，請到 **Actions → Update Playwright snapshots** 對此分支執行，基準圖會自動 commit 回來。',
+                ''
+              );
+            }
+            lines.push(
+              '### 審核資料',
+              '',
+              `- 📦 [下載報告、錄影與截圖（保留 14 天）](${artifactUrl})`,
+              `- 🔎 [查看這次執行](${runUrl})`,
+              '- 本機檢視：解壓後執行 `npx playwright show-report playwright-report`；每個測試都有錄影（`test-results/**/video.webm`）與步驟截圖。',
+              '',
+              `<sub>commit ${context.sha.slice(0, 7)} · run #${context.runNumber}</sub>`
+            );
+            const body = lines.join('\n');
+
+            await core.summary.addRaw(body.replace(marker, '')).write();
+
+            const pr = context.payload.pull_request;
+            if (!pr) return;
+            if (pr.head.repo.full_name !== `${context.repo.owner}/${context.repo.repo}`) {
+              core.info('來自 fork 的 PR 沒有留言權限，只寫入 job summary。');
+              return;
+            }
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: pr.number,
+              per_page: 100
+            });
+            const existing = comments.find((c) => c.user.type === 'Bot' && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                body
+              });
+            }
+
+      - name: E2E 失敗時讓檢查失敗
+        if: steps.e2e.outcome != 'success'
+        run: |
+          echo "Playwright E2E 未通過，請查看 PR 留言或上傳的報告。"
+          exit 1

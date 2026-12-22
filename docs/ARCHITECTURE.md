@@ -53,7 +53,10 @@
 │       ├── notification.js    # 全域 Notification.show()
 │       ├── header-init.js     # 前台 header 登入狀態與購物車徽章
 │       └── pages/*.js         # 每頁一個 Vue app
-└── tests/                     # Vitest + supertest
+├── tests/                     # Vitest + supertest
+├── e2e/                       # Playwright E2E（spec、fixtures、視覺基準圖 __screenshots__/、docker.sh）
+├── playwright.config.js       # E2E 設定（錄影、截圖、webServer port 3100、DB_PATH）
+└── .github/workflows/         # ci.yml（Vitest + E2E + PR 留言）、update-snapshots.yml
 ```
 
 ## 啟動流程

@@ -83,6 +83,61 @@ describe('Wishlist API', () => {
 
 訪客購物車的測試用 `.set('X-Session-Id', 'test-session-' + Date.now())`。
 
+## Playwright E2E
+
+### 設定
+
+- `playwright.config.js`：chromium、`workers: 1`、每個測試都錄影（`video: 'on'`）與截圖（`screenshot: 'on'`），失敗時保留 trace；重試 CI 1 次、本機 0 次；`globalTimeout` 15 分鐘。
+- `webServer` 執行 `node e2e/reset-db.js && npm run css:build && node server.js`：port 3100、`DB_PATH=e2e/.tmp/e2e.sqlite`（每次刪除重建，資料可重現）、測試用 `JWT_SECRET` 與綠界公開測試帳號。本機已有 server 在 3100 時會重用，此時資料庫不會重設。
+- 報告：`playwright-report/`（HTML）、`playwright-results.json`（CI 產生 PR 留言用）、`test-results/`（錄影、截圖、diff、trace）。
+
+```bash
+npx playwright install chromium            # 第一次
+npm run test:e2e                           # 全部（忽略視覺比對）
+npx playwright test e2e/03-ecpay.spec.js --ignore-snapshots
+npx playwright test --ignore-snapshots -g "重新付款"
+npx playwright test --ignore-snapshots --repeat-each=3   # 檢查是否不穩定
+npm run test:e2e:docker                    # CI 同款 Linux 映像（含視覺比對，需要 Docker）
+npm run test:e2e:report                    # 開啟報告
+```
+
+### 測試檔案
+
+檔名前的數字決定執行順序。
+
+| 檔案 | 涵蓋範圍 | 視覺比對 |
+|------|----------|----------|
+| `01-auth-guard.spec.js` | 未登入進結帳 / 訂單導向登入、一般會員進後台被導走、token 失效時 401 清除登入 | — |
+| `02-shopping.spec.js` | 首頁 → 商品詳情 → 訪客加入購物車 → 調整數量 → 結帳導向登入 → 註冊（會員購物車是空的，不合併訪客購物車）→ 下單 → 模擬付款成功 → 我的訂單 | 首頁、商品詳情、購物車、結帳、訂單詳情（待付款 / 已付款） |
+| `03-ecpay.spec.js` | 前往綠界付款：攔截表單並驗證欄位與 CheckMacValue、重新付款產生新的 MerchantTradeNo、訂單頁顯示交易 | 模擬綠界付款頁 |
+| `04-admin.spec.js` | 商品新增 / 編輯 / 刪除、訂單列表狀態篩選與詳情 | 商品列表、待付款訂單列表（表格內容遮罩） |
+
+### 共用 fixture（`e2e/fixtures.js`）
+
+| 匯出 | 說明 |
+|------|------|
+| `test` | 擴充的 test：套用 `installOfflineRoutes`；`page.goto` 後自動等 Vue 掛載；結束時 `unrouteAll` |
+| `installOfflineRoutes(page)` | 讓 E2E 不依賴外部網路：unpkg 的 Vue 改用本地 `node_modules/vue`（devDependency）、Google Fonts 回傳空 CSS（使用系統字型）、Unsplash 圖片換成 `e2e/fixtures/placeholder.png`。自己建立的 context / page 也要呼叫 |
+| `waitForVue(page)` | 等 `#app.__vue_app__` 出現（每 100ms 輪詢） |
+| `snap(page, testInfo, name)` | 附加全頁截圖到報告 |
+| `expectPage(page, name, { mask })` | 視覺比對（全頁、遮罩 toast、訂單編號、日期、MerchantTradeNo） |
+| `register(page, opts)` / `login(page, creds, redirect)` / `loginAsAdmin(page)` | 透過 UI 註冊、登入 |
+| `placeOrder(page, { quantity })` / `fillCheckoutForm(page)` | 透過 UI 下單 |
+
+### 視覺回歸
+
+- 基準圖在 `e2e/__screenshots__/<spec>/<name>.png`，只在 Linux（CI 映像）產生；macOS 字型渲染不同，本機一律 `--ignore-snapshots`。Apple Silicon 上的 Docker 是 arm64，與 CI（amd64）可能有細微差異，以 CI 產生的圖為準。
+- 門檻：`maxDiffPixelRatio: 0.01`、停用動畫、隱藏游標。
+- 更新基準圖：PR 加上 `update-snapshots` 標籤（見 [DEVELOPMENT.md](./DEVELOPMENT.md) §CI 與審核流程）。
+
+### 撰寫 E2E 的注意事項
+
+- 頁面使用 Vue in-DOM template，掛載前 `v-if` / `v-else` 的元素會同時存在（例如登入頁的兩個 Email 欄位）。導頁一律用 fixture 的 `page.goto`；用 `waitForURL` 等待導頁後要再呼叫 `waitForVue`。
+- 結帳頁等非同步載入的表單，資料回來後才渲染，太早填寫會被清空：用 `fillCheckoutForm()` 或填完後 `toHaveValue` 確認。
+- 註冊後若 redirect 到結帳頁，因為會員購物車是空的，會被導回 `/cart`。
+- 不要連外部服務；新的動態內容要遮罩。頁面若新增外部資源（CDN、字型、圖片），要在 `installOfflineRoutes` 加上對應的攔截，否則 `load` 事件可能卡住、畫面也不穩定。
+- E2E 截圖使用系統字型而不是 Noto Sans TC，畫面與正式環境字型略有不同，這是刻意的。
+
 ## 使用 Claude Code 執行測試
 
 - `test-runner` agent 會檢查前置條件（`node_modules`、`.env` 的 `JWT_SECRET`）、依修改的路由挑選對應測試檔，並分析失敗原因，但不會修改程式碼。
@@ -96,4 +151,5 @@ describe('Wishlist API', () => {
 - **admin 帳密寫死**：`getAdminToken()` 使用預設帳密；`.env` 改了 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 會讓後台測試失敗。
 - **改 schema 後要刪資料庫**：沒有 migration，舊的 `database.sqlite` 不會套用新欄位。
 - **刪除商品可能 500**：若商品還在購物車裡，`cart_items` 外鍵會讓刪除失敗。測試新建的商品不要先加入購物車再刪除。
+- **E2E 在 Claude Code sandbox 中無法啟動 Chromium**：macOS sandbox 會擋下 Chromium 的 mach port（`MachPortRendezvousServer ... Permission denied`），需要在 sandbox 外執行。
 - **bcrypt 速度**：註冊固定用 cost 10，`registerUser()` 呼叫次數多會變慢；只有 seed admin 在 `NODE_ENV=test` 時用 cost 1。
