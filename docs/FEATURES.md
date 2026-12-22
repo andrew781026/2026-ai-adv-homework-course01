@@ -9,7 +9,7 @@
 | 購物車（訪客 + 會員） | ✅ | 登入後不會合併訪客購物車 |
 | 建立訂單 | ✅ | transaction 內扣庫存、清空購物車 |
 | 模擬付款 | ✅ | 付款失敗不會回補庫存 |
-| ECPay 金流 | ⬜ | 只有環境變數 |
+| ECPay 金流（AIO） | ✅ | 本機無法接收 Server Notify，付款結果由主動查詢確認 |
 | 後台商品管理 | ✅ | CRUD |
 | 後台訂單管理 | 🚧 | 只有列表和詳情，不能修改狀態 |
 
@@ -123,6 +123,45 @@
 
 **刪除**：商品若出現在任何 `pending` 訂單中回 409 `CONFLICT`。已付款或失敗訂單的商品可以刪除（`order_items` 有快照）。注意：若商品還在某人的購物車中，`cart_items` 的外鍵會讓 DELETE 失敗，變成 500。
 
+## 綠界付款
+
+| 方法 | 路徑 | 認證 | 說明 |
+|------|------|------|------|
+| POST | `/api/orders/:id/ecpay/checkout` | JWT | 建立綠界交易，回傳要送往綠界的表單 |
+| POST | `/api/orders/:id/ecpay/query` | JWT | 向綠界查詢最新一筆交易並同步訂單 |
+| POST | `/ecpay/result` | 無 | OrderResultURL：瀏覽器付款完成後導回 |
+| POST | `/ecpay/notify` | 無 | ReturnURL：Server 通知（本機收不到） |
+
+**建立付款**：只能對自己的 `pending` 訂單呼叫，否則 404 / 400 `INVALID_STATUS`。每次呼叫都會建立一筆 `ecpay_transactions` 並產生新的 `MerchantTradeNo`，回 201 與 `{ action, fields }`。前端必須用 POST form 把 `fields` 送到 `action`（綠界規定由前端導轉，不能用 iframe 或 fetch）。付款方式為 `ChoosePayment=ALL`。
+
+**查詢付款**：訂單沒有任何綠界交易時回 404。依建立順序對每筆 `pending` 交易呼叫綠界 `QueryTradeInfo/V5`，回傳訂單、`items`、`payment`（最新一筆交易的 `merchant_trade_no`、`status`、`trade_status`、`payment_type`、`payment_date`、`last_queried_at`）以及 `payment_result`（`success` / `pending` / `failed`）。`GET /api/orders/:id` 也會帶同樣的 `payment` 摘要（沒有交易時為 `null`）。
+
+| TradeStatus | 交易 | 訂單 |
+|-------------|------|------|
+| `1` 且金額相符 | `paid` | `paid` |
+| `1` 但金額不符 | `failed`（記錄錯誤，需人工確認） | `pending` |
+| `0` | `pending` | `pending` |
+| `10200095` | `failed` | `pending`（可重新付款） |
+
+同一筆交易 30 秒內（含查詢失敗）不會再呼叫綠界，直接回傳目前狀態；綠界回 403 後全站 30 分鐘內不再查詢。交易或訂單已不是 `pending` 時也不會再查詢。
+
+**OrderResultURL**：只讀取 `MerchantTradeNo`（必須是 1–20 個英數字），以查詢結果更新後 302 到 `/orders/:id?payment=success|pending|failed`；查詢失敗時導到 `?payment=pending`；找不到交易時導到 `/orders`。ATM、超商代碼、條碼與銀聯付款不會呼叫此網址，消費者會在綠界取號頁按「返回商店」回到 `/orders/:id`。
+
+**ReturnURL**：驗證 CheckMacValue 後以查詢結果更新，無論成功與否都回 HTTP 200 純文字 `1|OK`。
+
+| 錯誤碼 | 情境 |
+|--------|------|
+| 400 `INVALID_STATUS` | 訂單不是 pending |
+| 404 `NOT_FOUND` | 訂單不存在、不屬於自己，或尚未建立綠界交易 |
+| 429 `ECPAY_RATE_LIMITED` | 綠界回 HTTP 403，或仍在 403 後的 30 分鐘冷卻期 |
+| 500 `ECPAY_NOT_CONFIGURED` | 缺少 `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` |
+| 502 `ECPAY_ERROR` | 無法連線綠界或綠界回應非 200 |
+| 502 `ECPAY_INVALID_CHECKMAC` | 綠界回應的 CheckMacValue 驗證失敗 |
+| 502 `ECPAY_MISMATCH` | 綠界回應的 MerchantTradeNo / MerchantID 與查詢不符 |
+| 500 `INTERNAL_ERROR` | 其他未預期的錯誤 |
+
+**測試付款**（staging）：信用卡 `4311-9522-2222-2222`、有效期限任一未來日期、安全碼任意三碼、3D 驗證碼 `1234`。信用卡付款後若查詢仍為 `0`，等幾分鐘再查。
+
 ## 後台訂單管理（`/api/admin/orders`，需 admin）
 
 **列表**：`page`、`limit` 同上；`status` 可選 `pending` / `paid` / `failed`，其他值會被忽略（等於不篩選）。回 `{ orders, pagination }`，包含所有使用者的訂單。
@@ -138,7 +177,7 @@
 | `/cart` | cart.js | 修改數量、刪除；未登入按結帳時導向 `/login?redirect=/checkout` |
 | `/checkout` | checkout.js | 需登入；填收件資料並建立訂單 |
 | `/login` | login.js | 登入 / 註冊分頁，成功後導向 `redirect` 參數或 `/` |
-| `/orders`、`/orders/:id` | orders.js、order-detail.js | 需登入；詳情頁有「付款成功 / 失敗」模擬按鈕 |
+| `/orders`、`/orders/:id` | orders.js、order-detail.js | 需登入；待付款訂單有「前往綠界付款」、「重新查詢付款狀態」，以及「模擬付款成功 / 失敗」開發用按鈕；`?payment=` 參數（success / pending / failed / cancel） 顯示付款結果訊息 |
 | `/admin/products` | admin-products.js | 商品 CRUD 表單 |
 | `/admin/orders` | admin-orders.js | 依狀態篩選、查看詳情 |
 

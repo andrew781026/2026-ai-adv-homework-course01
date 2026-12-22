@@ -70,21 +70,49 @@
       </table>
     </div>
 
-    <!-- Payment Buttons -->
-    <div v-if="order.status === 'pending'" class="flex gap-4">
+    <!-- ECPay Payment -->
+    <div v-if="order.status === 'pending'" class="bg-white rounded-2xl shadow-sm p-6 mb-6">
+      <h2 class="font-medium text-text-primary mb-3">付款</h2>
+      <div class="flex flex-wrap gap-4">
+        <button
+          @click="goToEcpay"
+          :disabled="redirecting || querying"
+          class="bg-rose-primary text-white px-8 py-3 rounded-full text-sm font-medium hover:bg-rose-dark transition-colors disabled:opacity-50"
+        >
+          {{ redirecting ? '前往綠界中...' : '前往綠界付款' }}
+        </button>
+        <button
+          @click="queryPayment"
+          :disabled="redirecting || querying"
+          class="border border-rose-primary text-rose-primary px-8 py-3 rounded-full text-sm font-medium hover:bg-blush transition-colors disabled:opacity-50"
+        >
+          {{ querying ? '查詢中...' : '重新查詢付款狀態' }}
+        </button>
+      </div>
+      <p v-if="order.payment && order.payment.payment_type" class="text-xs text-text-muted mt-3">
+        最近一筆交易：{{ order.payment.merchant_trade_no }}（{{ order.payment.payment_type }}）
+      </p>
+      <p class="text-xs text-text-muted mt-3">
+        本網站在本機執行，無法接收綠界的付款通知；完成付款後若狀態未更新，請按「重新查詢付款狀態」。
+      </p>
+    </div>
+
+    <!-- Simulated Payment (development) -->
+    <div v-if="order.status === 'pending'" class="flex flex-wrap items-center gap-4">
+      <span class="text-xs text-text-muted">模擬付款（開發用）：</span>
       <button
         @click="handlePaySuccess"
         :disabled="paying"
-        class="bg-sage text-white px-8 py-3 rounded-full text-sm font-medium hover:bg-sage/90 transition-colors disabled:opacity-50"
+        class="bg-sage text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-sage/90 transition-colors disabled:opacity-50"
       >
-        {{ paying ? '處理中...' : '付款成功' }}
+        {{ paying ? '處理中...' : '模擬付款成功' }}
       </button>
       <button
         @click="handlePayFail"
         :disabled="paying"
-        class="bg-red-500 text-white px-8 py-3 rounded-full text-sm font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
+        class="bg-red-500 text-white px-6 py-2 rounded-full text-sm font-medium hover:bg-red-600 transition-colors disabled:opacity-50"
       >
-        {{ paying ? '處理中...' : '付款失敗' }}
+        {{ paying ? '處理中...' : '模擬付款失敗' }}
       </button>
     </div>
   </template>

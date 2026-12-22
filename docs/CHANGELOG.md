@@ -5,6 +5,11 @@
 ## [Unreleased]
 
 ### Added
+- 綠界 ECPay 全方位金流（AIO）付款：`POST /api/orders/:id/ecpay/checkout`、`POST /api/orders/:id/ecpay/query`、`POST /ecpay/result`（OrderResultURL）、`POST /ecpay/notify`（ReturnURL）
+- 本機無法接收 Server Notify，付款結果改由 `QueryTradeInfo/V5` 主動查詢並驗證 CheckMacValue、回應對象與金額；查詢涵蓋訂單所有待付款交易，並有原子節流與 403 冷卻
+- `ecpay_transactions` 資料表（新表，不需重建既有資料庫）
+- 訂單詳情頁「前往綠界付款」、「重新查詢付款狀態」按鈕；原本的模擬付款按鈕改標為開發用
+- `tests/ecpay.test.js`
 - 建立 AI 輔助開發文件：`CLAUDE.md`、`docs/`（README、ARCHITECTURE、DEVELOPMENT、FEATURES、TESTING、CHANGELOG、plans/）
 - `.claude/settings.json`：sandbox、權限與 hooks 設定
 - `.claude/rules/`：api-design、database、testing、git-commit、security

@@ -64,8 +64,11 @@
 | `ADMIN_EMAIL` | seed 管理員帳號 | 選填 | `admin@hexschool.com` |
 | `ADMIN_PASSWORD` | seed 管理員密碼 | 選填 | `12345678` |
 | `NODE_ENV` | 為 `test` 時 seed 管理員的 bcrypt cost 降為 1 | 選填 | 無 |
-| `BASE_URL` | 預留給金流回跳網址 | 目前未使用 | — |
-| `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` / `ECPAY_ENV` | 預留給 ECPay 金流 | 目前未使用 | — |
+| `BASE_URL` | 綠界 ReturnURL / OrderResultURL / ClientBackURL 的網址前綴 | 選填 | `http://localhost:3001` |
+| `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` | 綠界特店編號與金鑰 | 使用綠界付款時**必要**（缺少時付款 API 回 500 `ECPAY_NOT_CONFIGURED`） | `.env.example` 為公開測試帳號 3002607 |
+| `ECPAY_ENV` | `production` 用正式環境 `payment.ecpay.com.tw`，其他值用 `payment-stage.ecpay.com.tw` | 選填 | 未設定時為測試環境 |
+
+ECPay 金鑰只能放在伺服器端環境變數，不可出現在前端程式或 commit 中；正式環境不能使用公開測試帳號。
 
 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 只在該 email 不存在時才會建立帳號，修改後不會更新既有帳號。測試的 `getAdminToken()` 寫死預設帳密，改了這兩個變數測試會失敗。
 
