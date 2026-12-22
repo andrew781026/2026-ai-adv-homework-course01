@@ -26,11 +26,15 @@
 │   │   ├── adminMiddleware.js # 要求 req.user.role === 'admin'
 │   │   ├── sessionMiddleware.js # 讀 X-Session-Id header 存到 req.sessionId
 │   │   └── errorHandler.js    # 全域錯誤處理，避免洩漏內部訊息
+│   ├── services/
+│   │   ├── ecpay.js           # 綠界 AIO：CheckMacValue、建單欄位、QueryTradeInfo
+│   │   └── ecpayPayment.js    # 綠界交易建立、查詢同步、狀態更新與節流
 │   └── routes/
 │       ├── authRoutes.js      # /api/auth：註冊、登入、個人資料
 │       ├── productRoutes.js   # /api/products：公開商品列表與詳情
 │       ├── cartRoutes.js      # /api/cart：購物車（雙模式認證）
-│       ├── orderRoutes.js     # /api/orders：建立訂單、查詢、模擬付款
+│       ├── orderRoutes.js     # /api/orders：建立訂單、查詢、模擬付款、綠界付款與查詢
+│       ├── ecpayRoutes.js     # /ecpay：綠界 OrderResultURL / ReturnURL
 │       ├── adminProductRoutes.js # /api/admin/products：商品 CRUD
 │       ├── adminOrderRoutes.js   # /api/admin/orders：訂單列表與詳情
 │       └── pageRoutes.js      # EJS 頁面路由
@@ -71,6 +75,7 @@
 | `/api/orders` | orderRoutes.js | JWT（`router.use`） | 建立訂單、我的訂單、模擬付款 |
 | `/api/admin/products` | adminProductRoutes.js | JWT + admin（`router.use`） | 商品 CRUD |
 | `/api/admin/orders` | adminOrderRoutes.js | JWT + admin（`router.use`） | 全部訂單列表、詳情 |
+| `/ecpay` | ecpayRoutes.js | 無（綠界呼叫；結果只信任主動查詢） | OrderResultURL 導回、ReturnURL 通知 |
 | `/` | pageRoutes.js | 無（頁面權限由前端 JS 檢查） | EJS 頁面 |
 
 ## 統一回應格式
@@ -184,6 +189,24 @@
 | product_name / product_price | TEXT / INTEGER | NOT NULL，下單當下的快照 |
 | quantity | INTEGER | NOT NULL |
 
+### ecpay_transactions
+
+每次「前往綠界付款」建立一筆，一張訂單可以有多筆（付款失敗後重付）。
+
+| 欄位 | 型別 | 約束 |
+|------|------|------|
+| id | TEXT | PRIMARY KEY |
+| order_id | TEXT | NOT NULL，FK → orders(id)，有索引 |
+| merchant_trade_no | TEXT | UNIQUE NOT NULL，送給綠界的 MerchantTradeNo（`FL` 開頭、≤20 英數） |
+| status | TEXT | NOT NULL DEFAULT 'pending'，CHECK IN ('pending','paid','failed') |
+| trade_no | TEXT | 綠界交易編號 |
+| trade_status | TEXT | 最近一次查詢的 TradeStatus（`0` / `1` / `10200095`） |
+| payment_type | TEXT | 例如 `Credit_CreditCard`、`ATM_LAND`、`CVS_CVS` |
+| trade_amt | INTEGER | 綠界回報的金額 |
+| payment_date | TEXT | 綠界回報的付款時間（UTC+8） |
+| last_queried_at | TEXT | 最近一次查詢時間（ISO 8601），用於 30 秒節流 |
+| created_at / updated_at | TEXT | NOT NULL DEFAULT datetime('now') |
+
 ### Schema 變更
 
 沒有 migration 機制。建表用 `CREATE TABLE IF NOT EXISTS`，所以修改既有資料表的欄位後，必須刪除 `database.sqlite`（以及 `-wal`、`-shm`）讓它重建。
@@ -205,4 +228,32 @@ checkout.js ──▶ 導向 /orders/:id ──▶ order-detail.js ──PATCH /
 
 ## 金流與第三方整合
 
-目前沒有實際金流。付款由 `PATCH /api/orders/:id/pay` 加 `{ action: 'success' | 'fail' }` 模擬。`.env.example` 已有 ECPay（綠界）的 `ECPAY_MERCHANT_ID`、`ECPAY_HASH_KEY`、`ECPAY_HASH_IV`、`ECPAY_ENV`（staging 測試商店），以及 `BASE_URL`，但程式碼還沒有使用。`/orders/:id?payment=...` 頁面參數（傳給 `data-payment-result`）是預留給金流回跳用的。
+### 綠界 ECPay 全方位金流（AIO）
+
+專案只在本機執行，綠界的 ReturnURL（Server Notify）無法送達，所以**付款結果一律由伺服器主動呼叫 `QueryTradeInfo/V5` 確認**。只有在查詢回應的 CheckMacValue 驗證通過、且 `TradeAmt` 等於訂單 `total_amount` 時才把訂單改為 `paid`。綠界 POST 回來的資料只用來取得 `MerchantTradeNo`。
+
+```
+order-detail.js ──POST /api/orders/:id/ecpay/checkout──▶ 建立 ecpay_transactions，回傳 { action, fields }
+      │
+      └─ 動態建立 <form> POST ──▶ 綠界 AioCheckOut/V5（ChoosePayment=ALL）
+                                         │
+         信用卡等即時付款 ◀──────────────┤ 瀏覽器 POST /ecpay/result（OrderResultURL）
+         │  ecpayRoutes ─▶ QueryTradeInfo ─▶ 更新 ─▶ 302 /orders/:id?payment=success|pending|failed
+         │
+         ATM / 超商取號 ◀────────────────┘ 「返回商店」GET /orders/:id（ClientBackURL）
+
+order-detail.js「重新查詢付款狀態」──POST /api/orders/:id/ecpay/query──▶ QueryTradeInfo ─▶ 更新
+```
+
+- **CheckMacValue**：`src/services/ecpay.js`，依綠界 AIO 規則（參數依 key 不分大小寫排序 → 前後加 HashKey / HashIV → ECPay 專用 URL encode → SHA256 → 大寫），驗證使用 `crypto.timingSafeEqual`。
+- **建單欄位**：`MerchantTradeDate` 為 UTC+8；`ItemName` 以 `#` 分隔並截到 200 字元；`CustomField1` 存訂單 ID；`ReturnURL=/ecpay/notify`、`OrderResultURL=/ecpay/result`、`ClientBackURL=/orders/:id`，都以 `BASE_URL` 為前綴。
+- **狀態對照**：`TradeStatus=1` 且金額相符 → 交易與訂單 `paid`；`0` → 維持 `pending`；`10200095` 或金額不符 → 交易 `failed`、訂單維持 `pending`，可以再付一次（產生新的 MerchantTradeNo）。
+- **查詢範圍**：依建立順序查詢該訂單**所有** `pending` 交易，避免較早取號、後來才繳費的交易被漏掉；訂單一變成 `paid` 就停止。查詢回應的 `MerchantTradeNo` / `MerchantID` 必須與請求相符。
+- **節流**：查詢前先以 `UPDATE ... WHERE last_queried_at < 30 秒前` 原子地搶下查詢時段，所以同時到達的請求只有一個會呼叫綠界，查詢失敗也算一次。綠界回 HTTP 403 後，全站暫停查詢 30 分鐘（記在記憶體，重啟 server 會清除），期間 API 回 429 `ECPAY_RATE_LIMITED`。綠界建議信用卡付款後約 10 分鐘再查（銀行尚未回覆時為 `0`）。
+- **ATM / 超商代碼 / 條碼**：不支援 OrderResultURL，取號後訂單維持 `pending`，消費者繳費後要按「重新查詢付款狀態」才會更新。
+- **ReturnURL**：`POST /ecpay/notify` 會驗證 CheckMacValue、再以查詢 API 確認，並回應純文字 `1|OK`。本機收不到，接上 ngrok 等 tunnel 後即可使用。
+- **環境**：只有 `ECPAY_ENV=production` 會使用正式環境 `payment.ecpay.com.tw`，其他值（含未設定）都使用 `payment-stage.ecpay.com.tw`。
+
+### 模擬付款
+
+`PATCH /api/orders/:id/pay` 加 `{ action: 'success' | 'fail' }` 仍保留給開發與測試，訂單頁以「模擬付款（開發用）」按鈕呼叫。注意它沒有任何付款檢查：登入的使用者可以直接把自己的訂單標為 `paid`；若先用它把訂單改成 `failed`，之後綠界交易即使付款成功也不會再被查詢。上線前應移除或限制在測試環境。

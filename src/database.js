@@ -66,6 +66,24 @@ function initializeDatabase() {
       quantity INTEGER NOT NULL,
       FOREIGN KEY (order_id) REFERENCES orders(id)
     );
+
+    CREATE TABLE IF NOT EXISTS ecpay_transactions (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL,
+      merchant_trade_no TEXT UNIQUE NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'paid', 'failed')),
+      trade_no TEXT,
+      trade_status TEXT,
+      payment_type TEXT,
+      trade_amt INTEGER,
+      payment_date TEXT,
+      last_queried_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (order_id) REFERENCES orders(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ecpay_transactions_order_id ON ecpay_transactions(order_id);
   `);
 
   // Seed data

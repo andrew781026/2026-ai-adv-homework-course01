@@ -20,9 +20,10 @@ npm run openapi                            # 從 @openapi 註解產生 openapi.j
 
 ## 關鍵規則
 - 所有 API 回應都是 `{ data, error, message }`：成功時 `error: null`；失敗時 `data: null`、`error` 為大寫錯誤碼、`message` 為繁體中文。
-- 路由裡直接用同步的 `db.prepare(...)`（沒有 model / service 層），SQL 一律用 `?` 參數；多表寫入用 `db.transaction`。
+- 路由裡直接用同步的 `db.prepare(...)`（沒有 model 層；只有綠界金流抽到 `src/services/`），SQL 一律用 `?` 參數；多表寫入用 `db.transaction`。
 - 購物車是雙模式認證：有 Bearer token 就用 `user_id`（token 無效直接 401），否則用 `X-Session-Id` 的 `session_id`。建立訂單只讀會員購物車。
 - 沒有 migration：schema 寫在 `src/database.js` 的 `CREATE TABLE IF NOT EXISTS`，改既有表後要刪除 `database.sqlite*`。測試和開發共用這個資料庫。
+- 綠界付款結果只信任伺服器主動呼叫 `QueryTradeInfo/V5` 的回應（驗證 CheckMacValue + 金額相符），不信任瀏覽器或通知 POST 的內容；本機收不到 ReturnURL。實作在 `src/services/ecpay.js`、`ecpayPayment.js`。
 - 功能開發使用 docs/plans/ 記錄計畫；完成後移至 docs/plans/archive/
 
 ## 詳細文件

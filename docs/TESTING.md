@@ -25,8 +25,11 @@ npx vitest                                # watch 模式
 | `orders.test.js` | 建立訂單、空購物車、未登入、列表、詳情、404 | seed 商品（會扣庫存） |
 | `adminProducts.test.js` | 後台列表、新增、修改、刪除、一般使用者 403、無 token 401 | seed admin |
 | `adminOrders.test.js` | 後台列表、狀態篩選、詳情、一般使用者 403 | seed admin、seed 商品（`beforeAll` 自行下一筆訂單） |
+| `ecpay.test.js` | CheckMacValue 官方測試向量、建單欄位、查詢同步（TradeStatus 1 / 0 / 10200095、金額不符、CMV 錯誤、回應不符、403 冷卻、失敗後節流、較早交易付款）、OrderResultURL 導向、ReturnURL `1\|OK` | seed 商品（挑庫存最多的商品下單）；綠界公開測試帳號寫在檔案開頭 |
 
-`vitest.config.js` 的 `sequence.files` 列出上表的預期順序。各檔案都在自己的 `beforeAll` 準備資料，彼此不共用狀態，所以可以單獨執行；共用的只有資料庫裡的 seed 資料。
+`ecpay.test.js` 不會連線到綠界：用 `vi.spyOn(globalThis, 'fetch')` 回傳以測試金鑰簽好 CheckMacValue 的 URL-encoded 字串，`afterEach` 以 `vi.restoreAllMocks()` 還原，並呼叫 `ecpayPayment.resetRateLimitState()` 清掉 403 冷卻狀態，避免影響下一個測試。新增綠界相關測試時沿用 `signedQueryResponse()` 與 `mockQueryResponse()`。
+
+`vitest.config.js` 的 `sequence.files` 列出上表的預期順序，但 Vitest 2 實際上不會依這個清單排序（執行時順序會不同），所以測試檔之間不能有順序依賴。各檔案都在自己的 `beforeAll` 準備資料，彼此不共用狀態，所以可以單獨執行；共用的只有資料庫裡的 seed 資料。
 
 ## 輔助函式（`tests/setup.js`）
 
