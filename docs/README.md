@@ -45,6 +45,11 @@ npm run dev:server       # 啟動 server（不會自動重啟）
 | `npx vitest run tests/cart.test.js` | 執行單一測試檔 |
 | `npx vitest run -t "guest mode"` | 執行名稱符合的測試 |
 | `npm run openapi` | 產生 `openapi.json` |
+| `npm run test:e2e` | Playwright E2E（本機，忽略視覺比對） |
+| `npm run test:e2e:docker` | 在 CI 同款 Linux 映像中跑 E2E（含視覺比對） |
+| `npm run test:e2e:report` | 開啟 E2E 報告（錄影、截圖、diff） |
+
+第一次跑 E2E 前先執行 `npx playwright install chromium`。
 
 ## 頁面
 

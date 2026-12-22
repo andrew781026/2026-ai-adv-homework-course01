@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     globals: true,
+    // 只收 tests/，避免撿到 e2e/ 的 Playwright spec
+    include: ['tests/**/*.test.js'],
     fileParallelism: false,
     sequence: {
       files: [

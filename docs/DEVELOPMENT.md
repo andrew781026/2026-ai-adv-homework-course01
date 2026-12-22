@@ -64,6 +64,7 @@
 | `ADMIN_EMAIL` | seed 管理員帳號 | 選填 | `admin@hexschool.com` |
 | `ADMIN_PASSWORD` | seed 管理員密碼 | 選填 | `12345678` |
 | `NODE_ENV` | 為 `test` 時 seed 管理員的 bcrypt cost 降為 1 | 選填 | 無 |
+| `DB_PATH` | SQLite 檔案路徑（E2E 用 `e2e/.tmp/e2e.sqlite`） | 選填 | 專案根目錄的 `database.sqlite` |
 | `BASE_URL` | 綠界 ReturnURL / OrderResultURL / ClientBackURL 的網址前綴 | 選填 | `http://localhost:3001` |
 | `ECPAY_MERCHANT_ID` / `ECPAY_HASH_KEY` / `ECPAY_HASH_IV` | 綠界特店編號與金鑰 | 使用綠界付款時**必要**（缺少時付款 API 回 500 `ECPAY_NOT_CONFIGURED`） | `.env.example` 為公開測試帳號 3002607 |
 | `ECPAY_ENV` | `production` 用正式環境 `payment.ecpay.com.tw`，其他值用 `payment-stage.ecpay.com.tw` | 選填 | 未設定時為測試環境 |
@@ -138,6 +139,26 @@ router.patch('/:itemId', dualAuth, (req, res) => { ... });
 - commit 前先執行 `npm test`。
 
 完整規則在 `.claude/rules/git-commit.md`。
+
+## CI 與審核流程
+
+`.github/workflows/ci.yml` 在 PR（目標 main）與 push 到 main 時執行：
+
+| Job | 內容 |
+|---|---|
+| `unit` | Node 24，`npm ci` → `npm test`（Vitest） |
+| `e2e` | 在 `mcr.microsoft.com/playwright:v1.66.1-noble` 容器中跑 Playwright；上傳報告、錄影、截圖、diff、trace（artifact 保留 14 天）；在 PR 留一則會自動更新的結果留言，並寫入 job summary |
+
+審核 PR 時：
+
+1. 看 PR 上的 **Playwright E2E** 留言：通過 / 失敗 / 不穩定數量、失敗測試、視覺差異清單。
+2. 從留言的連結下載 artifact，解壓後執行 `npx playwright show-report playwright-report`，可看每個測試的錄影與步驟截圖；視覺差異會並排顯示 Expected / Actual / Diff。
+3. 畫面改動是預期中的：在 PR 加上 `update-snapshots` 標籤，`update-snapshots.yml` 會在同一個 Linux 映像重新產生基準圖並 commit 回分支，完成後自動移除標籤並留言。GITHUB_TOKEN 推送的 commit 不會觸發 CI，要到 CI 執行頁按 **Re-run all jobs**。
+4. 合併後，也可以從 Actions → **Update Playwright snapshots** 手動對任一分支執行（不可對 main）。
+
+要讓 E2E 真正擋住合併：GitHub → Settings → Branches → main 的 branch protection rule，勾選 **Require status checks to pass before merging**，加入 `unit` 和 `e2e`。
+
+第一次建立這套流程時還沒有基準圖，`e2e` 會失敗並在 artifact 附上 actual 圖；在 PR 加上 `update-snapshots` 標籤建立基準圖後重跑即可。
 
 ## Claude Code 工具
 

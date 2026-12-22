@@ -5,6 +5,10 @@
 ## [Unreleased]
 
 ### Added
+- Playwright E2E（`e2e/`）：權限導向、前台購物、綠界付款導轉、後台管理；每個測試錄影與截圖，重要畫面做視覺回歸比對
+- GitHub Actions：`ci.yml`（Vitest + E2E、上傳報告 artifact、PR 結果留言）、`update-snapshots.yml`（PR 標籤或手動更新視覺基準圖）
+- `DB_PATH` 環境變數：E2E 使用獨立資料庫 `e2e/.tmp/e2e.sqlite`
+- `docs/agents/test-runner.md.example`：支援 E2E 的新版 test-runner agent 範本
 - 綠界 ECPay 全方位金流（AIO）付款：`POST /api/orders/:id/ecpay/checkout`、`POST /api/orders/:id/ecpay/query`、`POST /ecpay/result`（OrderResultURL）、`POST /ecpay/notify`（ReturnURL）
 - 本機無法接收 Server Notify，付款結果改由 `QueryTradeInfo/V5` 主動查詢並驗證 CheckMacValue、回應對象與金額；查詢涵蓋訂單所有待付款交易，並有原子節流與 403 冷卻
 - `ecpay_transactions` 資料表（新表，不需重建既有資料庫）

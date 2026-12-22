@@ -1,0 +1,106 @@
+name: Update Playwright snapshots
+
+# 在與 CI 相同的 Linux 映像中重新產生視覺基準圖，並 commit 回分支。
+# 觸發方式：
+#   1. 在 PR 加上 `update-snapshots` 標籤（PR 合併前就能用，完成後自動移除標籤）
+#   2. Actions → Update Playwright snapshots → Run workflow（此檔需已在預設分支）
+# 注意：用 GITHUB_TOKEN 推送的 commit 不會自動觸發 CI，完成後請到 PR 重新執行 CI（Re-run jobs），
+#       或再推一個 commit。
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 要更新基準圖的分支（不可為 main）
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-snapshots-${{ inputs.branch || github.head_ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # 標籤觸發時只處理 update-snapshots 標籤，且只接受同一個 repo 的分支（fork 沒有寫入權限）
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'update-snapshots' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      TARGET_BRANCH: ${{ inputs.branch || github.head_ref }}
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    steps:
+      - name: 拒絕直接更新 main
+        if: env.TARGET_BRANCH == 'main'
+        run: |
+          echo "請在功能分支上更新基準圖，再透過 PR 審核合併。"
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: 重新產生基準圖
+        # 非視覺的斷言失敗不阻止更新；更新後的 CI 仍會檢查所有斷言
+        run: npx playwright test --update-snapshots || echo "有測試失敗，仍會提交已更新的基準圖，請檢查 CI 結果。"
+        env:
+          CI: 'true'
+          HOME: /root
+
+      - name: 上傳新的基準圖供審核
+        uses: actions/upload-artifact@v4
+        with:
+          name: updated-snapshots-${{ github.run_id }}
+          path: e2e/__screenshots__/
+          if-no-files-found: warn
+
+      - name: Commit 並推送
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add e2e/__screenshots__
+          if git diff --cached --quiet; then
+            echo "基準圖沒有變更。"
+            exit 0
+          fi
+          git commit -m "test: 更新 Playwright 視覺基準圖"
+          git push origin "HEAD:${TARGET_BRANCH}"
+
+      - name: 移除 update-snapshots 標籤
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                name: 'update-snapshots'
+              });
+            } catch (e) {
+              core.info(`移除標籤失敗：${e.message}`);
+            }
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: '🖼️ Playwright 視覺基準圖已更新並 commit 到此分支。請到 CI 執行頁按 **Re-run all jobs** 重新驗證。'
+            });
