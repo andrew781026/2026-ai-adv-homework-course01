@@ -1,11 +1,11 @@
 const express = require('express');
-const { v4: uuidv4 } = require('uuid');
+const {v4: uuidv4} = require('uuid');
 const db = require('../database');
 const authMiddleware = require('../middleware/authMiddleware');
 const ecpay = require('../services/ecpay');
 const ecpayPayment = require('../services/ecpayPayment');
 
-const { EcpayError } = ecpay;
+const {EcpayError} = ecpay;
 
 const router = express.Router();
 
@@ -82,14 +82,14 @@ function generateOrderNo() {
  *         description: 購物車為空或庫存不足或收件資訊缺失
  */
 router.post('/', (req, res) => {
-  const { recipientName, recipientEmail, recipientAddress } = req.body;
+  const {recipientName, recipientEmail, recipientAddress} = req.body;
   const userId = req.user.userId;
 
   if (!recipientName || !recipientEmail || !recipientAddress) {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: '收件人姓名、Email 和地址為必填欄位'
+      message: '收件人姓名、Email 和地址為必填欄位',
     });
   }
 
@@ -98,41 +98,43 @@ router.post('/', (req, res) => {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: 'Email 格式不正確'
+      message: 'Email 格式不正確',
     });
   }
 
   // Get cart items with product info
   const cartItems = db.prepare(
-    `SELECT ci.id, ci.product_id, ci.quantity,
+      `SELECT ci.id, ci.product_id, ci.quantity,
             p.name as product_name, p.price as product_price, p.stock as product_stock
      FROM cart_items ci
      JOIN products p ON ci.product_id = p.id
-     WHERE ci.user_id = ?`
+     WHERE ci.user_id = ?`,
   ).all(userId);
 
   if (cartItems.length === 0) {
     return res.status(400).json({
       data: null,
       error: 'CART_EMPTY',
-      message: '購物車為空'
+      message: '購物車為空',
     });
   }
 
   // Check stock
-  const insufficientItems = cartItems.filter(item => item.quantity > item.product_stock);
+  const insufficientItems = cartItems.filter(
+      (item) => item.quantity > item.product_stock,
+  );
   if (insufficientItems.length > 0) {
-    const names = insufficientItems.map(i => i.product_name).join(', ');
+    const names = insufficientItems.map((i) => i.product_name).join(', ');
     return res.status(400).json({
       data: null,
       error: 'STOCK_INSUFFICIENT',
-      message: `以下商品庫存不足：${names}`
+      message: `以下商品庫存不足：${names}`,
     });
   }
 
   // Calculate total
   const totalAmount = cartItems.reduce(
-    (sum, item) => sum + item.product_price * item.quantity, 0
+      (sum, item) => sum + item.product_price * item.quantity, 0,
   );
 
   const orderId = uuidv4();
@@ -141,19 +143,25 @@ router.post('/', (req, res) => {
   // Transaction: create order, order items, deduct stock, clear cart
   const createOrder = db.transaction(() => {
     db.prepare(
-      `INSERT INTO orders (id, order_no, user_id, recipient_name, recipient_email, recipient_address, total_amount)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(orderId, orderNo, userId, recipientName, recipientEmail, recipientAddress, totalAmount);
+        `INSERT INTO orders (id, order_no, user_id, recipient_name, recipient_email, recipient_address, total_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+        orderId, orderNo, userId, recipientName, recipientEmail,
+        recipientAddress, totalAmount,
+    );
 
     const insertItem = db.prepare(
-      `INSERT INTO order_items (id, order_id, product_id, product_name, product_price, quantity)
-       VALUES (?, ?, ?, ?, ?, ?)`
+        `INSERT INTO order_items (id, order_id, product_id, product_name, product_price, quantity)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     );
 
     const updateStock = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
 
     for (const item of cartItems) {
-      insertItem.run(uuidv4(), orderId, item.product_id, item.product_name, item.product_price, item.quantity);
+      insertItem.run(
+          uuidv4(), orderId, item.product_id, item.product_name,
+          item.product_price, item.quantity,
+      );
       updateStock.run(item.quantity, item.product_id);
     }
 
@@ -164,7 +172,7 @@ router.post('/', (req, res) => {
 
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
   const orderItems = db.prepare(
-    'SELECT product_name, product_price, quantity FROM order_items WHERE order_id = ?'
+      'SELECT product_name, product_price, quantity FROM order_items WHERE order_id = ?',
   ).all(orderId);
 
   res.status(201).json({
@@ -174,10 +182,10 @@ router.post('/', (req, res) => {
       total_amount: order.total_amount,
       status: order.status,
       items: orderItems,
-      created_at: order.created_at
+      created_at: order.created_at,
     },
     error: null,
-    message: '訂單建立成功'
+    message: '訂單建立成功',
   });
 });
 
@@ -223,13 +231,13 @@ router.post('/', (req, res) => {
  */
 router.get('/', (req, res) => {
   const orders = db.prepare(
-    'SELECT id, order_no, total_amount, status, created_at FROM orders WHERE user_id = ? ORDER BY created_at DESC'
+      'SELECT id, order_no, total_amount, status, created_at FROM orders WHERE user_id = ? ORDER BY created_at DESC',
   ).all(req.user.userId);
 
   res.json({
-    data: { orders },
+    data: {orders},
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
@@ -301,16 +309,18 @@ router.get('/:id', (req, res) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?').get(req.params.id, req.user.userId);
 
   if (!order) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '訂單不存在'});
   }
 
   const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-  const payment = ecpayPayment.toPaymentSummary(ecpayPayment.getLatestTransaction(order.id));
+  const payment = ecpayPayment.toPaymentSummary(
+      ecpayPayment.getLatestTransaction(order.id),
+  );
 
   res.json({
-    data: { ...order, items, payment },
+    data: {...order, items, payment},
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
@@ -382,28 +392,28 @@ router.get('/:id', (req, res) => {
  *         description: 訂單不存在
  */
 router.patch('/:id/pay', (req, res) => {
-  const { action } = req.body;
+  const {action} = req.body;
   const userId = req.user.userId;
 
-  const actionMap = { success: 'paid', fail: 'failed' };
+  const actionMap = {success: 'paid', fail: 'failed'};
   if (!action || !actionMap[action]) {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',
-      message: 'action 必須為 success 或 fail'
+      message: 'action 必須為 success 或 fail',
     });
   }
 
   const order = db.prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?').get(req.params.id, userId);
   if (!order) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '訂單不存在'});
   }
 
   if (order.status !== 'pending') {
     return res.status(400).json({
       data: null,
       error: 'INVALID_STATUS',
-      message: '訂單狀態不是 pending，無法付款'
+      message: '訂單狀態不是 pending，無法付款',
     });
   }
 
@@ -414,18 +424,20 @@ router.patch('/:id/pay', (req, res) => {
   const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
 
   res.json({
-    data: { ...updated, items },
+    data: {...updated, items},
     error: null,
-    message: action === 'success' ? '付款成功' : '付款失敗'
+    message: action === 'success' ? '付款成功' : '付款失敗',
   });
 });
 
 function sendEcpayError(res, err) {
   if (err instanceof EcpayError) {
-    return res.status(err.status).json({ data: null, error: err.code, message: err.message });
+    return res.status(err.status).json({
+      data: null, error: err.code, message: err.message,
+    });
   }
   console.error('ECPay unexpected error:', err.message);
-  return res.status(500).json({ data: null, error: 'INTERNAL_ERROR', message: '伺服器內部錯誤' });
+  return res.status(500).json({data: null, error: 'INTERNAL_ERROR', message: '伺服器內部錯誤'});
 }
 
 /**
@@ -474,13 +486,13 @@ function sendEcpayError(res, err) {
 router.post('/:id/ecpay/checkout', (req, res) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?').get(req.params.id, req.user.userId);
   if (!order) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '訂單不存在'});
   }
   if (order.status !== 'pending') {
     return res.status(400).json({
       data: null,
       error: 'INVALID_STATUS',
-      message: '訂單狀態不是 pending，無法付款'
+      message: '訂單狀態不是 pending，無法付款',
     });
   }
 
@@ -490,7 +502,7 @@ router.post('/:id/ecpay/checkout', (req, res) => {
     const merchantTradeNo = ecpay.generateMerchantTradeNo();
     const checkout = ecpay.buildCheckoutFields(order, items, merchantTradeNo);
     ecpayPayment.createTransaction(uuidv4(), order.id, merchantTradeNo);
-    res.status(201).json({ data: checkout, error: null, message: '已建立綠界付款交易' });
+    res.status(201).json({data: checkout, error: null, message: '已建立綠界付款交易'});
   } catch (err) {
     sendEcpayError(res, err);
   }
@@ -569,26 +581,28 @@ router.post('/:id/ecpay/checkout', (req, res) => {
 router.post('/:id/ecpay/query', async (req, res) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ? AND user_id = ?').get(req.params.id, req.user.userId);
   if (!order) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '訂單不存在'});
   }
 
   if (!ecpayPayment.getLatestTransaction(order.id)) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '此訂單尚未建立綠界付款' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '此訂單尚未建立綠界付款'});
   }
 
   try {
     const result = await ecpayPayment.syncOrder(order.id);
     const items = db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(order.id);
-    const paymentResult = ecpayPayment.paymentResultKey(result.transaction, result.order);
+    const paymentResult = ecpayPayment.paymentResultKey(
+        result.transaction, result.order,
+    );
     res.json({
       data: {
         ...result.order,
         items,
         payment: ecpayPayment.toPaymentSummary(result.transaction),
-        payment_result: paymentResult
+        payment_result: paymentResult,
       },
       error: null,
-      message: result.queried ? '已向綠界查詢付款狀態' : '已回傳最近一次的查詢結果'
+      message: result.queried ? '已向綠界查詢付款狀態' : '已回傳最近一次的查詢結果',
     });
   } catch (err) {
     sendEcpayError(res, err);

@@ -4,5 +4,5 @@ const fs = require('fs');
 const path = require('path');
 
 const TMP_DIR = path.join(__dirname, '.tmp');
-fs.rmSync(TMP_DIR, { recursive: true, force: true });
-fs.mkdirSync(TMP_DIR, { recursive: true });
+fs.rmSync(TMP_DIR, {recursive: true, force: true});
+fs.mkdirSync(TMP_DIR, {recursive: true});

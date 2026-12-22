@@ -144,6 +144,10 @@ npm run test:e2e:report                    # 開啟報告
 - 需要修復時交給 `debugger` agent，它會重現問題、做最小修復並重跑相關測試。
 - 撰寫測試的規範同時寫在 `.claude/rules/testing.md`，編輯 `tests/**` 時會自動套用。
 
+## 程式碼檢查
+
+CI 另有 `lint` job 執行 `npm run lint`（見 [DEVELOPMENT.md](./DEVELOPMENT.md) §程式碼風格）。測試檔同樣受 Google 風格規範。
+
 ## 常見陷阱
 
 - **測試和開發共用 `database.sqlite`**：測試會在你的開發資料庫留下測試使用者、訂單和後台建立的商品，並不會清理。

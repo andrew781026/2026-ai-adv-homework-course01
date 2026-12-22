@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- ESLint 10 + Google JavaScript Style（`eslint.config.js`、`npm run lint` / `lint:fix`、CI `lint` job），並將既有程式碼修正為 0 錯誤
 - Playwright E2E（`e2e/`）：權限導向、前台購物、綠界付款導轉、後台管理；每個測試錄影與截圖，重要畫面做視覺回歸比對
 - GitHub Actions：`ci.yml`（Vitest + E2E、上傳報告 artifact、PR 結果留言）、`update-snapshots.yml`（PR 標籤或手動更新視覺基準圖）
 - `DB_PATH` 環境變數：E2E 使用獨立資料庫 `e2e/.tmp/e2e.sqlite`

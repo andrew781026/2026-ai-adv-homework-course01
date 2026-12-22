@@ -3,7 +3,7 @@ function adminMiddleware(req, res, next) {
     return res.status(403).json({
       data: null,
       error: 'FORBIDDEN',
-      message: '權限不足'
+      message: '權限不足',
     });
   }
   next();

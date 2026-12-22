@@ -1,4 +1,4 @@
-const { app, request, registerUser } = require('./setup');
+const {app, request, registerUser} = require('./setup');
 
 describe('Orders API', () => {
   let userToken;
@@ -7,7 +7,7 @@ describe('Orders API', () => {
 
   beforeAll(async () => {
     // Register a user for order tests
-    const { token } = await registerUser();
+    const {token} = await registerUser();
     userToken = token;
 
     // Get a product id
@@ -16,20 +16,20 @@ describe('Orders API', () => {
 
     // Add product to cart
     await request(app)
-      .post('/api/cart')
-      .set('Authorization', `Bearer ${userToken}`)
-      .send({ productId, quantity: 1 });
+        .post('/api/cart')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({productId, quantity: 1});
   });
 
   it('should create an order from cart', async () => {
     const res = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${userToken}`)
-      .send({
-        recipientName: '測試收件人',
-        recipientEmail: 'recipient@example.com',
-        recipientAddress: '台北市測試路 123 號',
-      });
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          recipientName: '測試收件人',
+          recipientEmail: 'recipient@example.com',
+          recipientAddress: '台北市測試路 123 號',
+        });
 
     expect(res.status).toBe(201);
     expect(res.body).toHaveProperty('data');
@@ -48,13 +48,13 @@ describe('Orders API', () => {
   it('should fail to create order with empty cart', async () => {
     // The cart was already cleared by the previous order
     const res = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${userToken}`)
-      .send({
-        recipientName: '測試收件人',
-        recipientEmail: 'recipient@example.com',
-        recipientAddress: '台北市測試路 123 號',
-      });
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          recipientName: '測試收件人',
+          recipientEmail: 'recipient@example.com',
+          recipientAddress: '台北市測試路 123 號',
+        });
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty('data', null);
@@ -63,12 +63,12 @@ describe('Orders API', () => {
 
   it('should fail to create order without auth', async () => {
     const res = await request(app)
-      .post('/api/orders')
-      .send({
-        recipientName: '測試收件人',
-        recipientEmail: 'recipient@example.com',
-        recipientAddress: '台北市測試路 123 號',
-      });
+        .post('/api/orders')
+        .send({
+          recipientName: '測試收件人',
+          recipientEmail: 'recipient@example.com',
+          recipientAddress: '台北市測試路 123 號',
+        });
 
     expect(res.status).toBe(401);
     expect(res.body).toHaveProperty('error');
@@ -77,8 +77,8 @@ describe('Orders API', () => {
 
   it('should get order list', async () => {
     const res = await request(app)
-      .get('/api/orders')
-      .set('Authorization', `Bearer ${userToken}`);
+        .get('/api/orders')
+        .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -90,8 +90,8 @@ describe('Orders API', () => {
 
   it('should get order detail', async () => {
     const res = await request(app)
-      .get(`/api/orders/${orderId}`)
-      .set('Authorization', `Bearer ${userToken}`);
+        .get(`/api/orders/${orderId}`)
+        .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.status).toBe(200);
     expect(res.body).toHaveProperty('data');
@@ -104,8 +104,8 @@ describe('Orders API', () => {
 
   it('should return 404 for non-existent order', async () => {
     const res = await request(app)
-      .get('/api/orders/non-existent-order-id')
-      .set('Authorization', `Bearer ${userToken}`);
+        .get('/api/orders/non-existent-order-id')
+        .set('Authorization', `Bearer ${userToken}`);
 
     expect(res.status).toBe(404);
     expect(res.body).toHaveProperty('data', null);

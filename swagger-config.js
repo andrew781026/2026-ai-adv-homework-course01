@@ -4,25 +4,25 @@ const swaggerOptions = {
     info: {
       title: 'E-Commerce Demo API',
       version: '1.0.0',
-      description: '花卉電商網站 REST API'
+      description: '花卉電商網站 REST API',
     },
-    servers: [{ url: 'http://localhost:3001' }],
+    servers: [{url: 'http://localhost:3001'}],
     components: {
       securitySchemes: {
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
-          bearerFormat: 'JWT'
+          bearerFormat: 'JWT',
         },
         sessionId: {
           type: 'apiKey',
           in: 'header',
-          name: 'X-Session-Id'
-        }
-      }
-    }
+          name: 'X-Session-Id',
+        },
+      },
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 
 module.exports = swaggerOptions;

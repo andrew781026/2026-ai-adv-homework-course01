@@ -42,6 +42,8 @@ npm run dev:server       # 啟動 server（不會自動重啟）
 | `npm run dev:css` | Tailwind watch 模式，輸出 `public/css/output.css` |
 | `npm run css:build` | 建置壓縮版 CSS |
 | `npm test` | 執行全部 Vitest 測試 |
+| `npm run lint` | ESLint（Google JavaScript Style） |
+| `npm run lint:fix` | 自動修正可修正的 lint 問題 |
 | `npx vitest run tests/cart.test.js` | 執行單一測試檔 |
 | `npx vitest run -t "guest mode"` | 執行名稱符合的測試 |
 | `npm run openapi` | 產生 `openapi.json` |

@@ -1,9 +1,9 @@
-const { createApp, ref, onMounted } = Vue;
+const {createApp, ref, onMounted} = Vue;
 
 createApp({
   setup() {
     const products = ref([]);
-    const pagination = ref({ total: 0, page: 1, limit: 9, totalPages: 0 });
+    const pagination = ref({total: 0, page: 1, limit: 9, totalPages: 0});
     const loading = ref(true);
 
     const featuredImages = [
@@ -18,7 +18,7 @@ createApp({
       loading.value = true;
       try {
         const res = await apiFetch('/api/products?page=' + page + '&limit=9');
-        products.value = res.data.products.map(function (p) {
+        products.value = res.data.products.map(function(p) {
           p._adding = false;
           return p;
         });
@@ -40,13 +40,13 @@ createApp({
       try {
         await apiFetch('/api/cart', {
           method: 'POST',
-          body: JSON.stringify({ productId: product.id, quantity: 1 })
+          body: JSON.stringify({productId: product.id, quantity: 1}),
         });
         Notification.show('已加入購物車', 'success');
         // Update cart badge
-        var badge = document.getElementById('cart-badge');
+        const badge = document.getElementById('cart-badge');
         if (badge) {
-          var count = parseInt(badge.textContent || '0') + 1;
+          const count = parseInt(badge.textContent || '0') + 1;
           badge.textContent = count;
           badge.style.display = 'flex';
         }
@@ -57,13 +57,13 @@ createApp({
       }
     }
 
-    onMounted(function () {
+    onMounted(function() {
       loadProducts(1);
     });
 
     return {
       products, pagination, loading, featuredImages,
-      loadProducts, goToProduct, addToCart
+      loadProducts, goToProduct, addToCart,
     };
-  }
+  },
 }).mount('#app');

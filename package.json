@@ -13,7 +13,9 @@
     "test:e2e:ci": "playwright test",
     "test:e2e:update": "playwright test --update-snapshots",
     "test:e2e:docker": "bash e2e/docker.sh",
-    "test:e2e:report": "playwright show-report"
+    "test:e2e:report": "playwright show-report",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -27,8 +29,13 @@
     "uuid": "^11.1.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.1",
+    "@stylistic/eslint-plugin": "^6.1.0",
     "@tailwindcss/cli": "^4.2.2",
+    "eslint": "^10.17.0",
+    "eslint-config-google": "^0.14.0",
+    "globals": "^17.15.1",
     "supertest": "^7.2.2",
     "tailwindcss": "^4.2.2",
     "vitest": "^2.1.9",

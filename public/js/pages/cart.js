@@ -1,4 +1,4 @@
-const { createApp, ref, computed, onMounted } = Vue;
+const {createApp, ref, computed, onMounted} = Vue;
 
 createApp({
   setup() {
@@ -7,8 +7,8 @@ createApp({
     const confirmVisible = ref(false);
     const deleteItemId = ref('');
 
-    const total = computed(function () {
-      return items.value.reduce(function (sum, item) {
+    const total = computed(function() {
+      return items.value.reduce(function(sum, item) {
         return sum + item.product.price * item.quantity;
       }, 0);
     });
@@ -30,9 +30,11 @@ createApp({
       try {
         await apiFetch('/api/cart/' + itemId, {
           method: 'PATCH',
-          body: JSON.stringify({ quantity: qty })
+          body: JSON.stringify({quantity: qty}),
         });
-        var item = items.value.find(function (i) { return i.id === itemId; });
+        const item = items.value.find(function(i) {
+          return i.id === itemId;
+        });
         if (item) item.quantity = qty;
       } catch (e) {
         Notification.show('更新數量失敗', 'error');
@@ -47,8 +49,10 @@ createApp({
     async function handleDelete() {
       confirmVisible.value = false;
       try {
-        await apiFetch('/api/cart/' + deleteItemId.value, { method: 'DELETE' });
-        items.value = items.value.filter(function (i) { return i.id !== deleteItemId.value; });
+        await apiFetch('/api/cart/' + deleteItemId.value, {method: 'DELETE'});
+        items.value = items.value.filter(function(i) {
+          return i.id !== deleteItemId.value;
+        });
         Notification.show('已從購物車移除', 'success');
       } catch (e) {
         Notification.show('移除失敗', 'error');
@@ -63,13 +67,13 @@ createApp({
       window.location.href = '/checkout';
     }
 
-    onMounted(function () {
+    onMounted(function() {
       loadCart();
     });
 
     return {
       items, loading, total, confirmVisible,
-      updateQuantity, confirmDelete, handleDelete, goCheckout
+      updateQuantity, confirmDelete, handleDelete, goCheckout,
     };
-  }
+  },
 }).mount('#app');

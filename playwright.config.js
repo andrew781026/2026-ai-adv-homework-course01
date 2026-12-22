@@ -1,7 +1,7 @@
 // Playwright E2E 設定：每個測試都錄影、截圖，並以 toHaveScreenshot 做視覺回歸比對。
 // 視覺基準圖只在 Linux（CI 或 npm run test:e2e:docker）產生；macOS 本機請用 npm run test:e2e（忽略比對）。
 const path = require('path');
-const { defineConfig, devices } = require('@playwright/test');
+const {defineConfig, devices} = require('@playwright/test');
 
 const PORT = Number(process.env.E2E_PORT || 3100);
 const BASE_URL = `http://localhost:${PORT}`;
@@ -26,29 +26,29 @@ module.exports = defineConfig({
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.01,
       animations: 'disabled',
-      caret: 'hide'
-    }
+      caret: 'hide',
+    },
   },
 
   reporter: [
     ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['json', { outputFile: 'playwright-results.json' }],
-    ...(isCI ? [['github']] : [])
+    ['html', {outputFolder: 'playwright-report', open: 'never'}],
+    ['json', {outputFile: 'playwright-results.json'}],
+    ...(isCI ? [['github']] : []),
   ],
 
   use: {
     baseURL: BASE_URL,
     locale: 'zh-TW',
     timezoneId: 'Asia/Taipei',
-    viewport: { width: 1280, height: 800 },
+    viewport: {width: 1280, height: 800},
     video: 'on',
     screenshot: 'on',
-    trace: 'retain-on-failure'
+    trace: 'retain-on-failure',
   },
 
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } }
+    {name: 'chromium', use: {...devices['Desktop Chrome'], viewport: {width: 1280, height: 800}}},
   ],
 
   webServer: {
@@ -70,7 +70,7 @@ module.exports = defineConfig({
       ECPAY_MERCHANT_ID: '3002607',
       ECPAY_HASH_KEY: 'pwFHCqoQZGmho4w6',
       ECPAY_HASH_IV: 'EkRm7iFT261dpevs',
-      ECPAY_ENV: 'staging'
-    }
-  }
+      ECPAY_ENV: 'staging',
+    },
+  },
 });

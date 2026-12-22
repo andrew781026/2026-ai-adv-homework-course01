@@ -1,11 +1,11 @@
-const { createApp, ref } = Vue;
+const {createApp, ref} = Vue;
 
 createApp({
   setup() {
     const activeTab = ref('login');
     const submitting = ref(false);
-    const loginForm = ref({ email: '', password: '' });
-    const registerForm = ref({ name: '', email: '', password: '' });
+    const loginForm = ref({email: '', password: ''});
+    const registerForm = ref({name: '', email: '', password: ''});
     const errors = ref({});
 
     function validateLogin() {
@@ -33,7 +33,7 @@ createApp({
       try {
         const res = await apiFetch('/api/auth/login', {
           method: 'POST',
-          body: JSON.stringify(loginForm.value)
+          body: JSON.stringify(loginForm.value),
         });
         Auth.login(res.data.token, res.data.user);
         Notification.show('登入成功', 'success');
@@ -52,7 +52,7 @@ createApp({
       try {
         const res = await apiFetch('/api/auth/register', {
           method: 'POST',
-          body: JSON.stringify(registerForm.value)
+          body: JSON.stringify(registerForm.value),
         });
         Auth.login(res.data.token, res.data.user);
         Notification.show('註冊成功', 'success');
@@ -67,7 +67,7 @@ createApp({
 
     return {
       activeTab, submitting, loginForm, registerForm, errors,
-      handleLogin, handleRegister
+      handleLogin, handleRegister,
     };
-  }
+  },
 }).mount('#app');

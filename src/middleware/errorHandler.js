@@ -5,7 +5,7 @@ const SAFE_MESSAGES = {
   404: '找不到該資源',
   409: '資源衝突',
   422: '無法處理的請求',
-  429: '請求過於頻繁'
+  429: '請求過於頻繁',
 };
 
 function errorHandler(err, req, res, _next) {
@@ -14,14 +14,14 @@ function errorHandler(err, req, res, _next) {
   const statusCode = err.status || err.statusCode || 500;
 
   // Use safe messages to avoid leaking internal details
-  const message = statusCode === 500
-    ? '伺服器內部錯誤'
-    : (err.isOperational ? err.message : (SAFE_MESSAGES[statusCode] || '請求處理失敗'));
+  const message = statusCode === 500 ?
+    '伺服器內部錯誤' :
+    (err.isOperational ? err.message : (SAFE_MESSAGES[statusCode] || '請求處理失敗'));
 
   res.status(statusCode).json({
     data: null,
     error: 'INTERNAL_ERROR',
-    message
+    message,
   });
 }
 

@@ -84,11 +84,11 @@ router.get('/', (req, res) => {
         total,
         page,
         limit,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     },
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
@@ -143,13 +143,13 @@ router.get('/:id', (req, res) => {
   const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
 
   if (!product) {
-    return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '商品不存在' });
+    return res.status(404).json({data: null, error: 'NOT_FOUND', message: '商品不存在'});
   }
 
   res.json({
     data: product,
     error: null,
-    message: '成功'
+    message: '成功',
   });
 });
 
